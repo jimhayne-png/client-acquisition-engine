@@ -4,11 +4,10 @@ import {
   HeartHandshake,
   Megaphone,
   Sparkles,
-  Tag,
   Target,
 } from "lucide-react";
 import { supabaseAdmin } from "@/lib/supabase/server";
-import { OFFER_OPTIONS } from "@/lib/promotions/offer-options";
+import { CampaignCard } from "./campaign-card";
 
 export const dynamic = "force-dynamic";
 
@@ -23,34 +22,77 @@ type Campaign = {
   priority: number | null;
 };
 
+type BusinessOfferSettings = {
+  holiday_offer_key: string | null;
+  evergreen_offer_key: string | null;
+  appreciation_offer_key: string | null;
+};
+
 const BUCKET = "campaign-images";
 
-export default async function CampaignsPage() {
-  const { data, error } = await supabaseAdmin
-    .from("ncae_selected_campaigns_today")
-    .select(
-      "id, category, slug, title, image_path, campaign_type, style, priority"
-    )
-    .order("priority", { ascending: true });
+const STREAM_DEFAULTS: Record<string, string> = {
+  holiday: "percent_10",
+  evergreen: "dollars_10",
+  appreciation: "percent_10",
+};
 
+async function getPrimaryBusinessId(): Promise<string | null> {
+  const { data, error } = await supabaseAdmin
+    .from("businesses")
+    .select("id")
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  if (error || !data) return null;
+  return data.id;
+}
+
+async function getOfferSettings(
+  businessId: string,
+): Promise<BusinessOfferSettings | null> {
+  const { data, error } = await supabaseAdmin
+    .from("business_offer_settings")
+    .select("holiday_offer_key, evergreen_offer_key, appreciation_offer_key")
+    .eq("business_id", businessId)
+    .maybeSingle();
+
+  if (error || !data) return null;
+  return data;
+}
+
+export default async function CampaignsPage() {
+  const [campaignResult, businessId] = await Promise.all([
+    supabaseAdmin
+      .from("ncae_selected_campaigns_today")
+      .select("id, category, slug, title, image_path, campaign_type, style, priority")
+      .order("priority", { ascending: true }),
+    getPrimaryBusinessId(),
+  ]);
+
+  const { data, error } = campaignResult;
   const campaigns = (data ?? []) as Campaign[];
 
-  const holidayCount = campaigns.filter(
-    (c) => c.category === "holiday"
-  ).length;
+  const offerSettings = businessId
+    ? await getOfferSettings(businessId)
+    : null;
 
-  const evergreenCount = campaigns.filter(
-    (c) => c.category === "evergreen"
-  ).length;
-
-  const appreciationCount = campaigns.filter(
-    (c) => c.category === "appreciation"
-  ).length;
+  const holidayCount = campaigns.filter((c) => c.category === "holiday").length;
+  const evergreenCount = campaigns.filter((c) => c.category === "evergreen").length;
+  const appreciationCount = campaigns.filter((c) => c.category === "appreciation").length;
 
   function imageUrl(path: string) {
-    return supabaseAdmin.storage
-      .from(BUCKET)
-      .getPublicUrl(path).data.publicUrl;
+    return supabaseAdmin.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
+  }
+
+  function currentOfferKey(category: string): string {
+    if (category === "holiday")
+      return offerSettings?.holiday_offer_key ?? STREAM_DEFAULTS.holiday;
+    if (category === "evergreen")
+      return offerSettings?.evergreen_offer_key ?? STREAM_DEFAULTS.evergreen;
+    if (category === "appreciation")
+      return offerSettings?.appreciation_offer_key ?? STREAM_DEFAULTS.appreciation;
+    return "no_discount";
   }
 
   if (error) {
@@ -113,82 +155,19 @@ export default async function CampaignsPage() {
 
       <div className="mt-10 grid grid-cols-1 gap-8 lg:grid-cols-3">
         {campaigns.map((campaign) => (
-          <div
+          <CampaignCard
             key={campaign.id}
-            className="overflow-hidden rounded-3xl border border-[#D4AF37]/15 bg-[#18181B]/95 transition hover:border-[#D4AF37]/50 hover:shadow-[0_0_45px_rgba(212,175,55,0.08)]"
-          >
-            <div className="aspect-[5/6] bg-black/40">
-              <img
-                src={imageUrl(campaign.image_path)}
-                alt={campaign.title}
-                className="h-full w-full object-cover"
-              />
-            </div>
-
-            <div className="p-6">
-              <div className="flex items-start justify-between gap-4">
-                <div>
-                  <p className="text-sm font-bold uppercase tracking-[0.18em] text-[#D4AF37]">
-                    {campaign.category}
-                  </p>
-
-                  <h2 className="mt-3 text-3xl font-black">
-                    {campaign.title}
-                  </h2>
-                </div>
-
-                <span className="rounded-full border border-[#D4AF37]/30 bg-[#D4AF37]/10 px-3 py-1 text-xs font-black uppercase tracking-wide text-[#D4AF37]">
-                  Active
-                </span>
-              </div>
-
-              <div className="mt-5 grid grid-cols-3 gap-3">
-                <Metric
-                  label="Style"
-                  value={campaign.style ?? "standard"}
-                />
-
-                <Metric
-                  label="Type"
-                  value={campaign.campaign_type ?? campaign.category}
-                />
-
-                <Metric
-                  label="Priority"
-                  value={String(campaign.priority ?? 999)}
-                />
-              </div>
-
-              <p className="mt-4 text-xs text-zinc-500">
-                {campaign.image_path}
-              </p>
-
-              <div className="mt-6 border-t border-white/8 pt-5">
-                <div className="flex items-center gap-2">
-                  <Tag size={14} className="text-[#D4AF37]" />
-
-                  <p className="text-xs font-bold uppercase tracking-[0.25em] text-[#D4AF37]">
-                    {campaign.category} offer modifier
-                  </p>
-                </div>
-
-                <p className="mt-2 text-xs font-semibold text-zinc-500">
-                  Selected offer: requires business_id
-                </p>
-
-                <div className="mt-3 flex flex-wrap gap-2">
-                  {OFFER_OPTIONS.map((option) => (
-                    <span
-                      key={option.key}
-                      className="rounded-full border border-white/8 bg-black/40 px-3 py-1 text-xs font-semibold text-zinc-400"
-                    >
-                      {option.label}
-                    </span>
-                  ))}
-                </div>
-              </div>
-            </div>
-          </div>
+            id={campaign.id}
+            category={campaign.category}
+            title={campaign.title}
+            resolvedImageUrl={imageUrl(campaign.image_path)}
+            image_path={campaign.image_path}
+            style={campaign.style}
+            campaign_type={campaign.campaign_type}
+            priority={campaign.priority}
+            businessId={businessId}
+            currentOfferKey={currentOfferKey(campaign.category)}
+          />
         ))}
       </div>
     </div>
@@ -219,26 +198,6 @@ function SummaryCard({
       <p className="mt-6 text-4xl font-black">{value}</p>
 
       <p className="mt-2 text-zinc-300">{label}</p>
-    </div>
-  );
-}
-
-function Metric({
-  label,
-  value,
-}: {
-  label: string;
-  value: string;
-}) {
-  return (
-    <div className="rounded-2xl border border-white/5 bg-black/40 p-4">
-      <p className="text-xs font-bold uppercase tracking-wide text-zinc-500">
-        {label}
-      </p>
-
-      <p className="mt-2 text-sm font-bold text-zinc-200">
-        {value}
-      </p>
     </div>
   );
 }
