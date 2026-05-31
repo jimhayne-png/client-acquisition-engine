@@ -2,124 +2,124 @@ import type { ReactNode } from "react";
 import {
   CalendarDays,
   CheckCircle2,
-  Gift,
   HeartHandshake,
   Megaphone,
-  Plus,
   Sparkles,
   Target,
 } from "lucide-react";
+import { supabaseAdmin } from "@/lib/supabase/server";
 
-const campaigns = [
-  {
-    title: "Summer Reset Campaign",
-    type: "Bi-Weekly Holiday Campaign",
-    status: "Active",
-    window: "May 20 – June 3",
-    goal: "New client appointments",
-    leads: 18,
-    icon: CalendarDays,
-  },
-  {
-    title: "Teacher Appreciation Week",
-    type: "Weekly Appreciation Campaign",
-    status: "Rotating",
-    window: "This Week",
-    goal: "Local audience engagement",
-    leads: 11,
-    icon: HeartHandshake,
-  },
-  {
-    title: "Gift Certificate Promotion",
-    type: "Gift Campaign",
-    status: "Active",
-    window: "Always Available",
-    goal: "Immediate cash flow",
-    leads: 7,
-    icon: Gift,
-  },
-  {
-    title: "Early Bird Offer",
-    type: "Evergreen Offer",
-    status: "Evergreen",
-    window: "Ongoing",
-    goal: "Fill slower appointment times",
-    leads: 9,
-    icon: Megaphone,
-  },
-];
+export const dynamic = "force-dynamic";
 
-export default function CampaignsPage() {
+type Campaign = {
+  id: string;
+  category: string;
+  slug: string;
+  title: string;
+  image_path: string;
+  campaign_type: string | null;
+  style: string | null;
+  priority: number | null;
+};
+
+const BUCKET = "campaign-images";
+
+export default async function CampaignsPage() {
+  const { data, error } = await supabaseAdmin
+    .from("ncae_active_campaigns_today")
+    .select("id, category, slug, title, image_path, campaign_type, style, priority")
+    .order("priority", { ascending: true })
+    .order("category", { ascending: true })
+    .order("title", { ascending: true });
+
+  const campaigns = (data ?? []) as Campaign[];
+
+  const holidayCount = campaigns.filter((c) => c.category === "holiday").length;
+  const evergreenCount = campaigns.filter((c) => c.category === "evergreen").length;
+  const appreciationCount = campaigns.filter((c) => c.category === "appreciation").length;
+
+  function imageUrl(path: string) {
+    return supabaseAdmin.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
+  }
+
+  if (error) {
+    return (
+      <div className="min-h-screen bg-black p-8 text-red-400">
+        Error loading campaigns: {error.message}
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-[radial-gradient(circle_at_top_right,_rgba(212,175,55,0.16),_transparent_34%),linear-gradient(180deg,#111113_0%,#09090B_45%,#050506_100%)] p-8 text-[#FAFAFA]">
       <div className="flex items-start justify-between gap-8">
         <div>
           <p className="text-sm font-bold uppercase tracking-[0.25em] text-[#D4AF37]">
-            Campaign Rotation Engine
+            New Client Acquisition Engine
           </p>
 
           <h1 className="mt-4 text-6xl font-black tracking-tight">
-            Managed Campaigns
+            Active Campaigns
           </h1>
 
           <p className="mt-5 max-w-3xl text-lg leading-8 text-zinc-300">
-            View active promotions, rotating appreciation campaigns, evergreen
-            offers, and gift certificate campaigns from one control center.
+            Live campaigns pulled directly from Supabase scheduling, campaign metadata,
+            and image storage.
           </p>
         </div>
 
         <button className="flex items-center gap-2 rounded-2xl bg-[#D4AF37] px-6 py-4 font-black text-black shadow-[0_0_30px_rgba(212,175,55,0.22)] transition hover:bg-[#FACC15]">
-          <Plus size={18} />
-          Add Campaign
+          <Megaphone size={18} />
+          Campaign Library
         </button>
       </div>
 
       <div className="mt-10 grid grid-cols-4 gap-5">
-        <SummaryCard label="Live Campaigns" value="6" icon={<Sparkles />} />
-        <SummaryCard label="New Opportunities" value="48" icon={<Target />} />
-        <SummaryCard label="Gift Campaign Activity" value="21" icon={<Gift />} />
-        <SummaryCard label="Active This Week" value="3" icon={<CheckCircle2 />} />
+        <SummaryCard label="Live Campaigns" value={String(campaigns.length)} icon={<Sparkles />} />
+        <SummaryCard label="Holiday Active" value={String(holidayCount)} icon={<CalendarDays />} />
+        <SummaryCard label="Evergreen Active" value={String(evergreenCount)} icon={<Target />} />
+        <SummaryCard label="Appreciation Active" value={String(appreciationCount)} icon={<HeartHandshake />} />
       </div>
 
       <div className="mt-10 grid grid-cols-2 gap-6">
-        {campaigns.map((campaign) => {
-          const Icon = campaign.icon;
+        {campaigns.map((campaign) => (
+          <div
+            key={campaign.id}
+            className="overflow-hidden rounded-3xl border border-[#D4AF37]/15 bg-[#18181B]/95 transition hover:border-[#D4AF37]/50 hover:shadow-[0_0_45px_rgba(212,175,55,0.08)]"
+          >
+            <div className="aspect-[5/6] bg-black/40">
+              <img
+                src={imageUrl(campaign.image_path)}
+                alt={campaign.title}
+                className="h-full w-full object-cover"
+              />
+            </div>
 
-          return (
-            <div
-              key={campaign.title}
-              className="rounded-3xl border border-[#D4AF37]/15 bg-[#18181B]/95 p-6 transition hover:border-[#D4AF37]/50 hover:shadow-[0_0_45px_rgba(212,175,55,0.08)]"
-            >
-              <div className="flex items-start justify-between">
-                <div className="rounded-2xl bg-[#D4AF37]/15 p-3 text-[#D4AF37]">
-                  <Icon size={24} />
+            <div className="p-6">
+              <div className="flex items-start justify-between gap-4">
+                <div>
+                  <p className="text-sm font-bold uppercase tracking-[0.18em] text-[#D4AF37]">
+                    {campaign.category}
+                  </p>
+
+                  <h2 className="mt-3 text-3xl font-black">{campaign.title}</h2>
                 </div>
 
                 <span className="rounded-full border border-[#D4AF37]/30 bg-[#D4AF37]/10 px-3 py-1 text-xs font-black uppercase tracking-wide text-[#D4AF37]">
-                  {campaign.status}
+                  Active
                 </span>
               </div>
 
-              <p className="mt-6 text-sm font-bold uppercase tracking-[0.18em] text-[#D4AF37]">
-                {campaign.type}
-              </p>
-
-              <h2 className="mt-3 text-3xl font-black">
-                {campaign.title}
-              </h2>
-
               <div className="mt-5 grid grid-cols-3 gap-3">
-                <Metric label="Window" value={campaign.window} />
-                <Metric label="Goal" value={campaign.goal} />
-                <Metric label="Leads" value={String(campaign.leads)} />
+                <Metric label="Style" value={campaign.style ?? "standard"} />
+                <Metric label="Type" value={campaign.campaign_type ?? campaign.category} />
+                <Metric label="Priority" value={String(campaign.priority ?? 999)} />
               </div>
 
-              <button className="mt-6 text-sm font-bold text-[#D4AF37]">
-                View Campaign →
-              </button>
+              <p className="mt-5 text-sm text-zinc-400">{campaign.image_path}</p>
             </div>
-          );
-        })}
+          </div>
+        ))}
       </div>
     </div>
   );
@@ -165,9 +165,7 @@ function Metric({
         {label}
       </p>
 
-      <p className="mt-2 text-sm font-bold text-zinc-200">
-        {value}
-      </p>
+      <p className="mt-2 text-sm font-bold text-zinc-200">{value}</p>
     </div>
   );
 }
