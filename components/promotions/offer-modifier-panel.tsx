@@ -1,20 +1,6 @@
 "use client";
 
-const OFFER_OPTIONS = [
-  { key: "no_discount", label: "No Discount" },
-  { key: "percent_10", label: "10% Off" },
-  { key: "percent_15", label: "15% Off" },
-  { key: "percent_20", label: "20% Off" },
-  { key: "percent_25", label: "25% Off" },
-  { key: "dollars_5", label: "$5 Off" },
-  { key: "dollars_10", label: "$10 Off" },
-  { key: "dollars_15", label: "$15 Off" },
-  { key: "dollars_20", label: "$20 Off" },
-  {
-    key: "bring_friend_20",
-    label: "Bring a Friend — Each Get 20% Off",
-  },
-];
+import { OFFER_OPTIONS } from "@/lib/promotions/offer-options";
 
 type OfferModifierPanelProps = {
   holidayOfferKey: string;

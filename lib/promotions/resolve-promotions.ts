@@ -3,6 +3,7 @@ import {
   getEvergreenPromotionMedia,
   getHolidayPromotionMedia,
 } from "@/lib/promotions/promotion-media-map";
+import { OFFER_LABELS } from "@/lib/promotions/offer-options";
 import type { ResolvedPromotions } from "@/types/promotions";
 
 export type ResolvedPromotion = {
@@ -23,18 +24,6 @@ export type BusinessPromotionContext = {
   appreciationOfferKey?: string;
 };
 
-const OFFER_LABELS: Record<string, string> = {
-  no_discount: "No Discount",
-  percent_10: "10% Off",
-  percent_15: "15% Off",
-  percent_20: "20% Off",
-  percent_25: "25% Off",
-  dollars_5: "$5 Off",
-  dollars_10: "$10 Off",
-  dollars_15: "$15 Off",
-  dollars_20: "$20 Off",
-  bring_friend_20: "Bring a Friend — Each Get 20% Off",
-};
 
 export function resolveCurrentPromotions(
   context: BusinessPromotionContext,
