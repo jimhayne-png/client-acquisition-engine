@@ -77,7 +77,7 @@ export function CampaignCard({
         <div className="flex items-start justify-between gap-4">
           <div>
             <p className="text-sm font-bold uppercase tracking-[0.18em] text-[#D4AF37]">
-              {category}
+              {streamKey === "early_bird" ? "Early Bird" : category}
             </p>
 
             <h2 className="mt-3 text-3xl font-black">{title}</h2>

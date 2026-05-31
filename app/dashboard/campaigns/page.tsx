@@ -76,13 +76,27 @@ async function getOfferSettings(businessId: string): Promise<StreamOfferRow[]> {
   return data;
 }
 
+async function getActiveEarlyBirdCampaign(): Promise<Campaign | null> {
+  const { data, error } = await supabaseAdmin
+    .from("ncae_campaigns")
+    .select("id, category, slug, title, image_path, campaign_type, style, priority")
+    .ilike("slug", "early%")
+    .order("priority", { ascending: true })
+    .limit(1)
+    .maybeSingle();
+
+  if (error || !data) return null;
+  return data as Campaign;
+}
+
 export default async function CampaignsPage() {
-  const [campaignResult, businessId] = await Promise.all([
+  const [campaignResult, businessId, earlyBirdCampaign] = await Promise.all([
     supabaseAdmin
       .from("ncae_selected_campaigns_today")
       .select("id, category, slug, title, image_path, campaign_type, style, priority")
       .order("priority", { ascending: true }),
     getPrimaryBusinessId(),
+    getActiveEarlyBirdCampaign(),
   ]);
 
   const { data, error } = campaignResult;
@@ -165,22 +179,86 @@ export default async function CampaignsPage() {
       </div>
 
       <div className="mt-10 grid grid-cols-1 gap-8 lg:grid-cols-3">
-        {campaigns.map((campaign) => (
+        {/* Holiday */}
+        {campaigns
+          .filter((c) => c.category === "holiday")
+          .map((campaign) => (
+            <CampaignCard
+              key={campaign.id}
+              id={campaign.id}
+              category={campaign.category}
+              streamKey={effectiveStreamKey(campaign.category, campaign.slug)}
+              title={campaign.title}
+              resolvedImageUrl={imageUrl(campaign.image_path)}
+              image_path={campaign.image_path}
+              style={campaign.style}
+              campaign_type={campaign.campaign_type}
+              priority={campaign.priority}
+              businessId={businessId}
+              currentOfferKey={currentOfferKey(campaign.category, campaign.slug)}
+            />
+          ))}
+
+        {/* Evergreen */}
+        {campaigns
+          .filter((c) => c.category === "evergreen")
+          .map((campaign) => (
+            <CampaignCard
+              key={campaign.id}
+              id={campaign.id}
+              category={campaign.category}
+              streamKey={effectiveStreamKey(campaign.category, campaign.slug)}
+              title={campaign.title}
+              resolvedImageUrl={imageUrl(campaign.image_path)}
+              image_path={campaign.image_path}
+              style={campaign.style}
+              campaign_type={campaign.campaign_type}
+              priority={campaign.priority}
+              businessId={businessId}
+              currentOfferKey={currentOfferKey(campaign.category, campaign.slug)}
+            />
+          ))}
+
+        {/* Early Bird — always shown when an early bird campaign exists in ncae_campaigns */}
+        {earlyBirdCampaign && (
           <CampaignCard
-            key={campaign.id}
-            id={campaign.id}
-            category={campaign.category}
-            streamKey={effectiveStreamKey(campaign.category, campaign.slug)}
-            title={campaign.title}
-            resolvedImageUrl={imageUrl(campaign.image_path)}
-            image_path={campaign.image_path}
-            style={campaign.style}
-            campaign_type={campaign.campaign_type}
-            priority={campaign.priority}
+            key={`early-bird-${earlyBirdCampaign.id}`}
+            id={earlyBirdCampaign.id}
+            category={earlyBirdCampaign.category}
+            streamKey="early_bird"
+            title={earlyBirdCampaign.title}
+            resolvedImageUrl={imageUrl(earlyBirdCampaign.image_path)}
+            image_path={earlyBirdCampaign.image_path}
+            style={earlyBirdCampaign.style}
+            campaign_type={earlyBirdCampaign.campaign_type}
+            priority={earlyBirdCampaign.priority}
             businessId={businessId}
-            currentOfferKey={currentOfferKey(campaign.category, campaign.slug)}
+            currentOfferKey={currentOfferKey(
+              earlyBirdCampaign.category,
+              earlyBirdCampaign.slug,
+            )}
           />
-        ))}
+        )}
+
+        {/* Appreciation */}
+        {campaigns
+          .filter((c) => c.category === "appreciation")
+          .map((campaign) => (
+            <CampaignCard
+              key={campaign.id}
+              id={campaign.id}
+              category={campaign.category}
+              streamKey={effectiveStreamKey(campaign.category, campaign.slug)}
+              title={campaign.title}
+              resolvedImageUrl={imageUrl(campaign.image_path)}
+              image_path={campaign.image_path}
+              style={campaign.style}
+              campaign_type={campaign.campaign_type}
+              priority={campaign.priority}
+              businessId={businessId}
+              currentOfferKey={currentOfferKey(campaign.category, campaign.slug)}
+            />
+          ))}
       </div>
     </div>
   );
