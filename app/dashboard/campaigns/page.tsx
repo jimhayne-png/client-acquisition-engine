@@ -22,10 +22,9 @@ type Campaign = {
   priority: number | null;
 };
 
-type BusinessOfferSettings = {
-  holiday_offer_key: string | null;
-  evergreen_offer_key: string | null;
-  appreciation_offer_key: string | null;
+type StreamOfferRow = {
+  stream_key: string;
+  offer_key: string;
 };
 
 const BUCKET = "campaign-images";
@@ -44,20 +43,22 @@ async function getPrimaryBusinessId(): Promise<string | null> {
     .limit(1)
     .maybeSingle();
 
-  if (error || !data) return null;
-  return data.id;
+  if (error) {
+    console.error("[CampaignsPage] getPrimaryBusinessId error:", error.message);
+    return null;
+  }
+
+  console.log("[CampaignsPage] businessId resolved:", data?.id ?? "null — no businesses found");
+  return data?.id ?? null;
 }
 
-async function getOfferSettings(
-  businessId: string,
-): Promise<BusinessOfferSettings | null> {
+async function getOfferSettings(businessId: string): Promise<StreamOfferRow[]> {
   const { data, error } = await supabaseAdmin
     .from("business_offer_settings")
-    .select("holiday_offer_key, evergreen_offer_key, appreciation_offer_key")
-    .eq("business_id", businessId)
-    .maybeSingle();
+    .select("stream_key, offer_key")
+    .eq("business_id", businessId);
 
-  if (error || !data) return null;
+  if (error || !data) return [];
   return data;
 }
 
@@ -73,9 +74,9 @@ export default async function CampaignsPage() {
   const { data, error } = campaignResult;
   const campaigns = (data ?? []) as Campaign[];
 
-  const offerSettings = businessId
+  const offerSettings: StreamOfferRow[] = businessId
     ? await getOfferSettings(businessId)
-    : null;
+    : [];
 
   const holidayCount = campaigns.filter((c) => c.category === "holiday").length;
   const evergreenCount = campaigns.filter((c) => c.category === "evergreen").length;
@@ -86,13 +87,8 @@ export default async function CampaignsPage() {
   }
 
   function currentOfferKey(category: string): string {
-    if (category === "holiday")
-      return offerSettings?.holiday_offer_key ?? STREAM_DEFAULTS.holiday;
-    if (category === "evergreen")
-      return offerSettings?.evergreen_offer_key ?? STREAM_DEFAULTS.evergreen;
-    if (category === "appreciation")
-      return offerSettings?.appreciation_offer_key ?? STREAM_DEFAULTS.appreciation;
-    return "no_discount";
+    const row = offerSettings.find((s) => s.stream_key === category);
+    return row?.offer_key ?? STREAM_DEFAULTS[category] ?? "no_discount";
   }
 
   if (error) {

@@ -16,41 +16,40 @@ export async function updateStreamOfferKey({
   offerKey,
 }: StreamOfferPayload) {
   if (!businessId) {
+    console.error("[updateStreamOfferKey] called with null businessId");
     return { success: false, message: "Missing business id." };
   }
 
-  const { data: existing } = await supabaseAdmin
-    .from("business_offer_settings")
-    .select("holiday_offer_key, evergreen_offer_key, appreciation_offer_key")
-    .eq("business_id", businessId)
-    .maybeSingle();
+  console.log("[updateStreamOfferKey] received:", { businessId, streamKey, offerKey });
+
+  const payload = {
+    business_id: businessId,
+    stream_key: streamKey,
+    offer_key: offerKey,
+    active: true,
+  };
+
+  console.log("[updateStreamOfferKey] upsert payload:", JSON.stringify(payload));
+  console.log("[updateStreamOfferKey] onConflict: business_id,stream_key");
 
   const { error } = await supabaseAdmin
     .from("business_offer_settings")
-    .upsert(
-      {
-        business_id: businessId,
-        holiday_offer_key:
-          streamKey === "holiday"
-            ? offerKey
-            : (existing?.holiday_offer_key ?? "percent_10"),
-        evergreen_offer_key:
-          streamKey === "evergreen"
-            ? offerKey
-            : (existing?.evergreen_offer_key ?? "dollars_10"),
-        appreciation_offer_key:
-          streamKey === "appreciation"
-            ? offerKey
-            : (existing?.appreciation_offer_key ?? "percent_10"),
-        updated_at: new Date().toISOString(),
-      },
-      { onConflict: "business_id" },
-    );
+    .upsert(payload, { onConflict: "business_id,stream_key" });
 
   if (error) {
-    console.error("Failed to update stream offer key:", error);
-    return { success: false, message: error.message };
+    console.error("[updateStreamOfferKey] SUPABASE ERROR:", {
+      code: error.code,
+      message: error.message,
+      details: error.details,
+      hint: error.hint,
+    });
+    return {
+      success: false,
+      message: `[${error.code}] ${error.message}${error.hint ? ` — hint: ${error.hint}` : ""}${error.details ? ` — details: ${error.details}` : ""}`,
+    };
   }
+
+  console.log("[updateStreamOfferKey] success:", { businessId, streamKey, offerKey });
 
   revalidatePath("/dashboard/campaigns");
   revalidatePath("/dashboard");

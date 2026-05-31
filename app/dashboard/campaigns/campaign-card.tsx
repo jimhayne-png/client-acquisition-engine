@@ -31,6 +31,7 @@ export function CampaignCard({
 }: CampaignCardProps) {
   const [selectedKey, setSelectedKey] = useState(currentOfferKey);
   const [isPending, startTransition] = useTransition();
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [saveStatus, setSaveStatus] = useState<"idle" | "saved" | "error">(
     "idle",
   );
@@ -40,6 +41,9 @@ export function CampaignCard({
 
     setSelectedKey(offerKey);
     setSaveStatus("idle");
+    setErrorMessage(null);
+
+    console.log("[CampaignCard] handleSelect:", { businessId, category, offerKey });
 
     startTransition(async () => {
       const result = await updateStreamOfferKey({
@@ -47,7 +51,13 @@ export function CampaignCard({
         streamKey: category as "holiday" | "evergreen" | "appreciation",
         offerKey,
       });
-      setSaveStatus(result.success ? "saved" : "error");
+      if (result.success) {
+        setSaveStatus("saved");
+        setErrorMessage(null);
+      } else {
+        setSaveStatus("error");
+        setErrorMessage(result.message);
+      }
     });
   }
 
@@ -105,8 +115,11 @@ export function CampaignCard({
             )}
 
             {!isPending && saveStatus === "error" && (
-              <span className="text-xs font-bold text-red-400">
-                Save failed
+              <span
+                className="max-w-[200px] truncate text-xs font-bold text-red-400"
+                title={errorMessage ?? "Save failed"}
+              >
+                {errorMessage ?? "Save failed"}
               </span>
             )}
           </div>
