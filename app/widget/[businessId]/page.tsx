@@ -1,5 +1,6 @@
 import { PromotionWidget } from "@/components/promotions/promotion-widget";
 import { resolveWidgetPromotions } from "@/lib/promotions/resolve-promotions";
+import { OFFER_LABELS } from "@/lib/promotions/offer-options";
 import { supabaseAdmin } from "@/lib/supabase/server";
 
 type WidgetPageProps = {
@@ -15,16 +16,25 @@ type BusinessRecord = {
   status: string;
 };
 
-type BusinessOfferSettingsRecord = {
-  business_id: string;
-  holiday_offer_key: string | null;
-  evergreen_offer_key: string | null;
-  appreciation_offer_key: string | null;
+type StreamOfferRow = {
+  stream_key: string;
+  offer_key: string;
 };
 
-async function getBusiness(
-  businessId: string,
-): Promise<BusinessRecord | null> {
+type CampaignRow = {
+  category: string;
+  image_path: string;
+};
+
+const BUCKET = "campaign-images";
+
+const STREAM_DEFAULTS: Record<string, string> = {
+  holiday: "percent_10",
+  evergreen: "dollars_10",
+  appreciation: "percent_10",
+};
+
+async function getBusiness(businessId: string): Promise<BusinessRecord | null> {
   const { data, error } = await supabaseAdmin
     .from("businesses")
     .select("id, business_name, timezone, status")
@@ -41,20 +51,22 @@ async function getBusiness(
 
 async function getBusinessOfferSettings(
   businessId: string,
-): Promise<BusinessOfferSettingsRecord | null> {
+): Promise<StreamOfferRow[]> {
   const { data, error } = await supabaseAdmin
     .from("business_offer_settings")
-    .select(
-      "business_id, holiday_offer_key, evergreen_offer_key, appreciation_offer_key",
-    )
-    .eq("business_id", businessId)
-    .maybeSingle();
+    .select("stream_key, offer_key")
+    .eq("business_id", businessId);
 
-  if (error) {
-    console.warn("Business offer settings unavailable for widget.");
-    return null;
-  }
+  if (error || !data) return [];
+  return data;
+}
 
+async function getSelectedCampaigns(): Promise<CampaignRow[]> {
+  const { data, error } = await supabaseAdmin
+    .from("ncae_selected_campaigns_today")
+    .select("category, image_path");
+
+  if (error || !data) return [];
   return data;
 }
 
@@ -68,27 +80,37 @@ export default async function BusinessWidgetPage({ params }: WidgetPageProps) {
       <main className="min-h-screen bg-black p-6 text-white">
         <div className="mx-auto max-w-3xl rounded-3xl border border-white/10 bg-zinc-950 p-8">
           <p className="text-xs font-bold uppercase tracking-[0.3em] text-yellow-400">
-            Client Acquisition Engine
+            Current Specials
           </p>
 
           <h1 className="mt-4 text-3xl font-black">
-            Promotion widget unavailable
+            Offers currently unavailable
           </h1>
 
           <p className="mt-3 text-sm leading-6 text-zinc-400">
-            This business widget is not currently active.
+            Check back soon for featured offers and seasonal specials.
           </p>
         </div>
       </main>
     );
   }
 
-  const offerSettings = await getBusinessOfferSettings(business.id);
+  const [offerSettingsRows, campaigns] = await Promise.all([
+    getBusinessOfferSettings(business.id),
+    getSelectedCampaigns(),
+  ]);
 
-  const holidayOfferKey = offerSettings?.holiday_offer_key ?? "percent_10";
-  const evergreenOfferKey = offerSettings?.evergreen_offer_key ?? "dollars_10";
-  const appreciationOfferKey =
-    offerSettings?.appreciation_offer_key ?? "percent_10";
+  function offerKeyForStream(streamKey: string): string {
+    return (
+      offerSettingsRows.find((s) => s.stream_key === streamKey)?.offer_key ??
+      STREAM_DEFAULTS[streamKey] ??
+      "percent_10"
+    );
+  }
+
+  const holidayOfferKey = offerKeyForStream("holiday");
+  const evergreenOfferKey = offerKeyForStream("evergreen");
+  const appreciationOfferKey = offerKeyForStream("appreciation");
 
   const promotions = resolveWidgetPromotions({
     timezone: business.timezone ?? "America/Los_Angeles",
@@ -97,12 +119,44 @@ export default async function BusinessWidgetPage({ params }: WidgetPageProps) {
     appreciationOfferKey,
   });
 
+  function campaignImageUrl(imagePath: string): string {
+    return supabaseAdmin.storage
+      .from(BUCKET)
+      .getPublicUrl(imagePath).data.publicUrl;
+  }
+
+  function findCampaignImageUrl(category: string): string | undefined {
+    const campaign = campaigns.find((c) => c.category === category);
+    return campaign ? campaignImageUrl(campaign.image_path) : undefined;
+  }
+
+  const finalPromotions = {
+    holiday: {
+      ...promotions.holiday,
+      imageUrl:
+        findCampaignImageUrl("holiday") ?? promotions.holiday.imageUrl,
+      offer: OFFER_LABELS[holidayOfferKey] ?? "Special Offer",
+    },
+    evergreen: {
+      ...promotions.evergreen,
+      imageUrl:
+        findCampaignImageUrl("evergreen") ?? promotions.evergreen.imageUrl,
+      offer: OFFER_LABELS[evergreenOfferKey] ?? "Special Offer",
+    },
+    appreciation: {
+      ...promotions.appreciation,
+      imageUrl:
+        findCampaignImageUrl("appreciation") ?? promotions.appreciation.imageUrl,
+      offer: OFFER_LABELS[appreciationOfferKey] ?? "Special Offer",
+    },
+  };
+
   return (
     <main className="min-h-screen bg-black p-4 text-white sm:p-6 lg:p-8">
       <div className="mx-auto max-w-7xl">
         <PromotionWidget
           businessName={business.business_name}
-          promotions={promotions}
+          promotions={finalPromotions}
         />
       </div>
     </main>

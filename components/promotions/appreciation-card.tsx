@@ -106,7 +106,7 @@ export function AppreciationCard({
             <p className="text-sm text-white/55">{weekLabel}</p>
 
             <p className="mt-1 text-xs uppercase tracking-[0.25em] text-white/35">
-              ID-Verifiable Category
+              Mention this offer when contacting us
             </p>
           </div>
 

@@ -32,7 +32,7 @@ export function PromotionWidget({
         </div>
 
         <div className="rounded-full border border-yellow-400/30 bg-yellow-400/10 px-4 py-2 text-xs font-semibold uppercase tracking-[0.2em] text-yellow-200">
-          Updated Automatically
+          Valid for a limited time
         </div>
       </div>
 
