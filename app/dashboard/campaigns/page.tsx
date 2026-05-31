@@ -26,20 +26,30 @@ const BUCKET = "campaign-images";
 
 export default async function CampaignsPage() {
   const { data, error } = await supabaseAdmin
-    .from("ncae_active_campaigns_today")
-    .select("id, category, slug, title, image_path, campaign_type, style, priority")
-    .order("priority", { ascending: true })
-    .order("category", { ascending: true })
-    .order("title", { ascending: true });
+    .from("ncae_selected_campaigns_today")
+    .select(
+      "id, category, slug, title, image_path, campaign_type, style, priority"
+    )
+    .order("priority", { ascending: true });
 
   const campaigns = (data ?? []) as Campaign[];
 
-  const holidayCount = campaigns.filter((c) => c.category === "holiday").length;
-  const evergreenCount = campaigns.filter((c) => c.category === "evergreen").length;
-  const appreciationCount = campaigns.filter((c) => c.category === "appreciation").length;
+  const holidayCount = campaigns.filter(
+    (c) => c.category === "holiday"
+  ).length;
+
+  const evergreenCount = campaigns.filter(
+    (c) => c.category === "evergreen"
+  ).length;
+
+  const appreciationCount = campaigns.filter(
+    (c) => c.category === "appreciation"
+  ).length;
 
   function imageUrl(path: string) {
-    return supabaseAdmin.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
+    return supabaseAdmin.storage
+      .from(BUCKET)
+      .getPublicUrl(path).data.publicUrl;
   }
 
   if (error) {
@@ -59,12 +69,12 @@ export default async function CampaignsPage() {
           </p>
 
           <h1 className="mt-4 text-6xl font-black tracking-tight">
-            Active Campaigns
+            Selected Campaigns
           </h1>
 
           <p className="mt-5 max-w-3xl text-lg leading-8 text-zinc-300">
-            Live campaigns pulled directly from Supabase scheduling, campaign metadata,
-            and image storage.
+            One active campaign selected per category using scheduling,
+            priority, and intelligent campaign selection logic.
           </p>
         </div>
 
@@ -75,13 +85,32 @@ export default async function CampaignsPage() {
       </div>
 
       <div className="mt-10 grid grid-cols-4 gap-5">
-        <SummaryCard label="Live Campaigns" value={String(campaigns.length)} icon={<Sparkles />} />
-        <SummaryCard label="Holiday Active" value={String(holidayCount)} icon={<CalendarDays />} />
-        <SummaryCard label="Evergreen Active" value={String(evergreenCount)} icon={<Target />} />
-        <SummaryCard label="Appreciation Active" value={String(appreciationCount)} icon={<HeartHandshake />} />
+        <SummaryCard
+          label="Displayed Campaigns"
+          value={String(campaigns.length)}
+          icon={<Sparkles />}
+        />
+
+        <SummaryCard
+          label="Holiday Active"
+          value={String(holidayCount)}
+          icon={<CalendarDays />}
+        />
+
+        <SummaryCard
+          label="Evergreen Active"
+          value={String(evergreenCount)}
+          icon={<Target />}
+        />
+
+        <SummaryCard
+          label="Appreciation Active"
+          value={String(appreciationCount)}
+          icon={<HeartHandshake />}
+        />
       </div>
 
-      <div className="mt-10 grid grid-cols-2 gap-6">
+      <div className="mt-10 grid grid-cols-1 gap-8 lg:grid-cols-3">
         {campaigns.map((campaign) => (
           <div
             key={campaign.id}
@@ -102,7 +131,9 @@ export default async function CampaignsPage() {
                     {campaign.category}
                   </p>
 
-                  <h2 className="mt-3 text-3xl font-black">{campaign.title}</h2>
+                  <h2 className="mt-3 text-3xl font-black">
+                    {campaign.title}
+                  </h2>
                 </div>
 
                 <span className="rounded-full border border-[#D4AF37]/30 bg-[#D4AF37]/10 px-3 py-1 text-xs font-black uppercase tracking-wide text-[#D4AF37]">
@@ -111,12 +142,25 @@ export default async function CampaignsPage() {
               </div>
 
               <div className="mt-5 grid grid-cols-3 gap-3">
-                <Metric label="Style" value={campaign.style ?? "standard"} />
-                <Metric label="Type" value={campaign.campaign_type ?? campaign.category} />
-                <Metric label="Priority" value={String(campaign.priority ?? 999)} />
+                <Metric
+                  label="Style"
+                  value={campaign.style ?? "standard"}
+                />
+
+                <Metric
+                  label="Type"
+                  value={campaign.campaign_type ?? campaign.category}
+                />
+
+                <Metric
+                  label="Priority"
+                  value={String(campaign.priority ?? 999)}
+                />
               </div>
 
-              <p className="mt-5 text-sm text-zinc-400">{campaign.image_path}</p>
+              <p className="mt-5 text-sm text-zinc-400">
+                {campaign.image_path}
+              </p>
             </div>
           </div>
         ))}
@@ -147,6 +191,7 @@ function SummaryCard({
       </div>
 
       <p className="mt-6 text-4xl font-black">{value}</p>
+
       <p className="mt-2 text-zinc-300">{label}</p>
     </div>
   );
@@ -165,7 +210,9 @@ function Metric({
         {label}
       </p>
 
-      <p className="mt-2 text-sm font-bold text-zinc-200">{value}</p>
+      <p className="mt-2 text-sm font-bold text-zinc-200">
+        {value}
+      </p>
     </div>
   );
 }
