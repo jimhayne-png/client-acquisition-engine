@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
 import {
   CalendarDays,
-  CheckCircle2,
   HeartHandshake,
   Megaphone,
   Sparkles,
@@ -112,74 +111,6 @@ export default async function CampaignsPage() {
         />
       </div>
 
-      <div className="mt-10 rounded-[2rem] border border-[#D4AF37]/15 bg-[#18181B]/95 p-6 shadow-[0_0_40px_rgba(212,175,55,0.05)]">
-        <div className="flex items-center gap-3 border-b border-white/10 pb-5">
-          <div className="rounded-2xl bg-[#D4AF37]/15 p-3 text-[#D4AF37]">
-            <Tag size={20} />
-          </div>
-
-          <div>
-            <p className="text-xs font-bold uppercase tracking-[0.3em] text-[#D4AF37]">
-              Offer Options
-            </p>
-
-            <h3 className="mt-1 text-2xl font-black text-[#FAFAFA]">
-              Available Offer Modifiers
-            </h3>
-          </div>
-        </div>
-
-        <p className="mt-4 text-sm leading-6 text-zinc-400">
-          These are the platform-approved offer choices. Each business selects
-          one per stream via their offer settings. Selected offers are stored in{" "}
-          <code className="rounded bg-white/5 px-1 py-0.5 font-mono text-xs text-zinc-300">
-            business_offer_settings
-          </code>{" "}
-          and resolved at display time. Wire a{" "}
-          <code className="rounded bg-white/5 px-1 py-0.5 font-mono text-xs text-zinc-300">
-            businessId
-          </code>{" "}
-          to this page to show per-stream selected offers alongside each
-          campaign.
-        </p>
-
-        <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
-          {OFFER_OPTIONS.map((option) => (
-            <div
-              key={option.key}
-              className="rounded-2xl border border-white/5 bg-black/40 px-4 py-3"
-            >
-              <p className="text-xs font-bold uppercase tracking-wide text-zinc-500">
-                {option.key}
-              </p>
-
-              <p className="mt-1.5 text-sm font-bold text-zinc-200">
-                {option.label}
-              </p>
-            </div>
-          ))}
-        </div>
-
-        <div className="mt-6 grid gap-4 lg:grid-cols-3">
-          {(["holiday", "evergreen", "appreciation"] as const).map(
-            (stream) => (
-              <div
-                key={stream}
-                className="rounded-3xl border border-[#D4AF37]/10 bg-black/30 p-5"
-              >
-                <p className="text-xs font-bold uppercase tracking-[0.25em] text-[#D4AF37]">
-                  {stream} stream
-                </p>
-
-                <p className="mt-2 text-sm font-semibold text-zinc-400">
-                  Selected offer: requires business_id
-                </p>
-              </div>
-            ),
-          )}
-        </div>
-      </div>
-
       <div className="mt-10 grid grid-cols-1 gap-8 lg:grid-cols-3">
         {campaigns.map((campaign) => (
           <div
@@ -228,9 +159,34 @@ export default async function CampaignsPage() {
                 />
               </div>
 
-              <p className="mt-5 text-sm text-zinc-400">
+              <p className="mt-4 text-xs text-zinc-500">
                 {campaign.image_path}
               </p>
+
+              <div className="mt-6 border-t border-white/8 pt-5">
+                <div className="flex items-center gap-2">
+                  <Tag size={14} className="text-[#D4AF37]" />
+
+                  <p className="text-xs font-bold uppercase tracking-[0.25em] text-[#D4AF37]">
+                    {campaign.category} offer modifier
+                  </p>
+                </div>
+
+                <p className="mt-2 text-xs font-semibold text-zinc-500">
+                  Selected offer: requires business_id
+                </p>
+
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {OFFER_OPTIONS.map((option) => (
+                    <span
+                      key={option.key}
+                      className="rounded-full border border-white/8 bg-black/40 px-3 py-1 text-xs font-semibold text-zinc-400"
+                    >
+                      {option.label}
+                    </span>
+                  ))}
+                </div>
+              </div>
             </div>
           </div>
         ))}
