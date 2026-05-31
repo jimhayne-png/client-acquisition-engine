@@ -56,7 +56,7 @@ export function HolidayCard({
       className={`overflow-hidden rounded-3xl border shadow-2xl ${themeClasses[theme]}`}
     >
       {imageUrl ? (
-        <div className="relative h-56 overflow-hidden border-b border-white/10">
+        <div className="relative aspect-[5/6] overflow-hidden border-b border-white/10 bg-black">
           <picture>
             {mobileImageUrl ? (
               <source media="(max-width: 640px)" srcSet={mobileImageUrl} />
@@ -65,11 +65,11 @@ export function HolidayCard({
             <img
               src={imageUrl}
               alt={altText ?? title}
-              className="h-full w-full object-cover"
+              className="h-full w-full object-contain"
             />
           </picture>
 
-          <div className="absolute inset-0 bg-gradient-to-t from-black via-black/30 to-transparent" />
+          <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
         </div>
       ) : null}
 
