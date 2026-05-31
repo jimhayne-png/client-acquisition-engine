@@ -8,6 +8,7 @@ import { updateStreamOfferKey } from "@/app/dashboard/actions";
 type CampaignCardProps = {
   id: string;
   category: string;
+  streamKey: "holiday" | "evergreen" | "appreciation" | "early_bird";
   title: string;
   resolvedImageUrl: string;
   image_path: string;
@@ -20,6 +21,7 @@ type CampaignCardProps = {
 
 export function CampaignCard({
   category,
+  streamKey,
   title,
   resolvedImageUrl,
   image_path,
@@ -48,7 +50,7 @@ export function CampaignCard({
     startTransition(async () => {
       const result = await updateStreamOfferKey({
         businessId,
-        streamKey: category as "holiday" | "evergreen" | "appreciation",
+        streamKey,
         offerKey,
       });
       if (result.success) {
@@ -100,7 +102,9 @@ export function CampaignCard({
               <Tag size={14} className="text-[#D4AF37]" />
 
               <p className="text-xs font-bold uppercase tracking-[0.25em] text-[#D4AF37]">
-                {category} offer modifier
+                {streamKey === "early_bird"
+                  ? "Early Bird Offer Modifier"
+                  : `${category} offer modifier`}
               </p>
             </div>
 

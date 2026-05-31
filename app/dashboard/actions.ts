@@ -6,7 +6,7 @@ import { supabaseAdmin } from "@/lib/supabase/server";
 
 export type StreamOfferPayload = {
   businessId: string;
-  streamKey: "holiday" | "evergreen" | "appreciation";
+  streamKey: "holiday" | "evergreen" | "appreciation" | "early_bird";
   offerKey: string;
 };
 

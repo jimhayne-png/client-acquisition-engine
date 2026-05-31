@@ -23,6 +23,7 @@ type StreamOfferRow = {
 
 type CampaignRow = {
   category: string;
+  slug: string;
   image_path: string;
 };
 
@@ -32,7 +33,12 @@ const STREAM_DEFAULTS: Record<string, string> = {
   holiday: "percent_10",
   evergreen: "dollars_10",
   appreciation: "percent_10",
+  early_bird: "percent_10",
 };
+
+function isEarlyBirdSlug(slug: string): boolean {
+  return slug.startsWith("early_bird") || slug.startsWith("early-bird");
+}
 
 async function getBusiness(businessId: string): Promise<BusinessRecord | null> {
   const { data, error } = await supabaseAdmin
@@ -64,7 +70,7 @@ async function getBusinessOfferSettings(
 async function getSelectedCampaigns(): Promise<CampaignRow[]> {
   const { data, error } = await supabaseAdmin
     .from("ncae_selected_campaigns_today")
-    .select("category, image_path");
+    .select("category, slug, image_path");
 
   if (error || !data) return [];
   return data;
@@ -108,8 +114,16 @@ export default async function BusinessWidgetPage({ params }: WidgetPageProps) {
     );
   }
 
+  // Detect if the selected evergreen campaign is Early Bird,
+  // and route to early_bird offer setting instead of evergreen.
+  const evergreenCampaign = campaigns.find((c) => c.category === "evergreen");
+  const evergreenStreamKey =
+    evergreenCampaign && isEarlyBirdSlug(evergreenCampaign.slug)
+      ? "early_bird"
+      : "evergreen";
+
   const holidayOfferKey = offerKeyForStream("holiday");
-  const evergreenOfferKey = offerKeyForStream("evergreen");
+  const evergreenOfferKey = offerKeyForStream(evergreenStreamKey);
   const appreciationOfferKey = offerKeyForStream("appreciation");
 
   const promotions = resolveWidgetPromotions({
@@ -133,8 +147,7 @@ export default async function BusinessWidgetPage({ params }: WidgetPageProps) {
   const finalPromotions = {
     holiday: {
       ...promotions.holiday,
-      imageUrl:
-        findCampaignImageUrl("holiday") ?? promotions.holiday.imageUrl,
+      imageUrl: findCampaignImageUrl("holiday") ?? promotions.holiday.imageUrl,
       offer: OFFER_LABELS[holidayOfferKey] ?? "Special Offer",
     },
     evergreen: {

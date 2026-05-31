@@ -33,7 +33,21 @@ const STREAM_DEFAULTS: Record<string, string> = {
   holiday: "percent_10",
   evergreen: "dollars_10",
   appreciation: "percent_10",
+  early_bird: "percent_10",
 };
+
+function effectiveStreamKey(
+  category: string,
+  slug: string,
+): "holiday" | "evergreen" | "appreciation" | "early_bird" {
+  if (
+    category === "evergreen" &&
+    (slug.startsWith("early_bird") || slug.startsWith("early-bird"))
+  ) {
+    return "early_bird";
+  }
+  return category as "holiday" | "evergreen" | "appreciation";
+}
 
 async function getPrimaryBusinessId(): Promise<string | null> {
   const { data, error } = await supabaseAdmin
@@ -86,9 +100,10 @@ export default async function CampaignsPage() {
     return supabaseAdmin.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
   }
 
-  function currentOfferKey(category: string): string {
-    const row = offerSettings.find((s) => s.stream_key === category);
-    return row?.offer_key ?? STREAM_DEFAULTS[category] ?? "no_discount";
+  function currentOfferKey(category: string, slug: string): string {
+    const streamKey = effectiveStreamKey(category, slug);
+    const row = offerSettings.find((s) => s.stream_key === streamKey);
+    return row?.offer_key ?? STREAM_DEFAULTS[streamKey] ?? "no_discount";
   }
 
   if (error) {
@@ -155,6 +170,7 @@ export default async function CampaignsPage() {
             key={campaign.id}
             id={campaign.id}
             category={campaign.category}
+            streamKey={effectiveStreamKey(campaign.category, campaign.slug)}
             title={campaign.title}
             resolvedImageUrl={imageUrl(campaign.image_path)}
             image_path={campaign.image_path}
@@ -162,7 +178,7 @@ export default async function CampaignsPage() {
             campaign_type={campaign.campaign_type}
             priority={campaign.priority}
             businessId={businessId}
-            currentOfferKey={currentOfferKey(campaign.category)}
+            currentOfferKey={currentOfferKey(campaign.category, campaign.slug)}
           />
         ))}
       </div>
