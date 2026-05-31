@@ -2,7 +2,8 @@
   "permissions": {
     "allow": [
       "Bash(npm run *)",
-      "Bash(xargs grep -l \"ncae\\\\|campaign\\\\|table\\\\|CREATE\")"
+      "Bash(xargs grep -l \"ncae\\\\|campaign\\\\|table\\\\|CREATE\")",
+      "Bash(Get-ChildItem \"C:\\\\Users\\\\jimha\\\\client-acquisition-engine\\\\components\\\\\" -Directory *)"
     ]
   }
 }
