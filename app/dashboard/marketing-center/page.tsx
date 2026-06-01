@@ -1,8 +1,6 @@
 import type { ReactNode } from "react";
 import {
-  Download,
   Globe,
-  Image as ImageIcon,
   Layers,
   LayoutTemplate,
   Mail,
@@ -16,10 +14,21 @@ import {
   Sparkles,
 } from "lucide-react";
 import { supabaseAdmin } from "@/lib/supabase/server";
+import { OFFER_LABELS } from "@/lib/promotions/offer-options";
+import { CampaignKitCard } from "./campaign-kit-card";
 
 export const dynamic = "force-dynamic";
 
 const BUCKET = "campaign-images";
+
+const PRIMARY_BUSINESS_ID = "46df3ef9-3cb0-4b94-92fa-648307797daf";
+
+const STREAM_DEFAULTS: Record<string, string> = {
+  holiday:     "percent_10",
+  evergreen:   "dollars_10",
+  early_bird:  "percent_10",
+  appreciation: "percent_10",
+};
 
 type Campaign = {
   id: string;
@@ -31,13 +40,18 @@ type Campaign = {
   style: string | null;
 };
 
-async function fetchActiveCampaigns(): Promise<Campaign[]> {
-  const { data } = await supabaseAdmin
-    .from("ncae_selected_campaigns_today")
-    .select("id, category, slug, title, image_path, campaign_type, style")
-    .in("category", ["holiday", "evergreen", "appreciation"]);
+type StreamOfferRow = {
+  stream_key: string;
+  offer_key: string;
+};
 
-  return (data ?? []) as Campaign[];
+function isEarlyBirdSlug(slug: string): boolean {
+  return slug.startsWith("early_bird") || slug.startsWith("early-bird");
+}
+
+function getStreamKey(category: string, slug: string): string {
+  if (category === "evergreen" && isEarlyBirdSlug(slug)) return "early_bird";
+  return category;
 }
 
 function imageUrl(path: string): string {
@@ -53,22 +67,22 @@ function categoryLabel(category: string): string {
   }
 }
 
-function categoryBadgeClass(category: string): string {
-  switch (category) {
-    case "holiday":      return "bg-[#D4AF37]/15 text-[#FACC15] border-[#D4AF37]/30";
-    case "evergreen":    return "bg-emerald-500/15 text-emerald-400 border-emerald-500/30";
-    case "appreciation": return "bg-violet-500/15 text-violet-400 border-violet-500/30";
-    default:             return "bg-zinc-500/15 text-zinc-400 border-zinc-500/30";
-  }
+async function fetchActiveCampaigns(): Promise<Campaign[]> {
+  const { data } = await supabaseAdmin
+    .from("ncae_selected_campaigns_today")
+    .select("id, category, slug, title, image_path, campaign_type, style")
+    .in("category", ["holiday", "evergreen", "appreciation"]);
+
+  return (data ?? []) as Campaign[];
 }
 
-function categoryAccentClass(category: string): string {
-  switch (category) {
-    case "holiday":      return "bg-[#D4AF37]";
-    case "evergreen":    return "bg-emerald-400";
-    case "appreciation": return "bg-violet-400";
-    default:             return "bg-zinc-500";
-  }
+async function fetchOfferSettings(): Promise<StreamOfferRow[]> {
+  const { data } = await supabaseAdmin
+    .from("business_offer_settings")
+    .select("stream_key, offer_key")
+    .eq("business_id", PRIMARY_BUSINESS_ID);
+
+  return (data ?? []) as StreamOfferRow[];
 }
 
 const COPY_EXAMPLES = [
@@ -101,12 +115,12 @@ const COPY_EXAMPLES = [
 ];
 
 const CONTENT_TEMPLATES = [
-  { icon: <Share2 size={18} />,        label: "Social Post",        desc: "Captions and visuals for Instagram and Facebook." },
-  { icon: <Mail size={18} />,          label: "Email Campaign",      desc: "Subject lines, headers, and body copy for email sends." },
-  { icon: <MessageSquare size={18} />, label: "SMS Message",         desc: "Short-form outreach messages for opted-in contacts." },
-  { icon: <QrCode size={18} />,        label: "QR Flyer",            desc: "Printable flyer designs with scannable QR codes." },
-  { icon: <MonitorPlay size={18} />,   label: "Website Banner",      desc: "Promotional banners sized for website placements." },
-  { icon: <Reply size={18} />,         label: "Follow-Up Message",   desc: "Re-engagement copy for leads who haven't booked." },
+  { icon: <Share2 size={18} />,        label: "Social Post",      desc: "Captions and visuals for Instagram and Facebook." },
+  { icon: <Mail size={18} />,          label: "Email Campaign",    desc: "Subject lines, headers, and body copy for email sends." },
+  { icon: <MessageSquare size={18} />, label: "SMS Message",       desc: "Short-form outreach messages for opted-in contacts." },
+  { icon: <QrCode size={18} />,        label: "QR Flyer",          desc: "Printable flyer designs with scannable QR codes." },
+  { icon: <MonitorPlay size={18} />,   label: "Website Banner",    desc: "Promotional banners sized for website placements." },
+  { icon: <Reply size={18} />,         label: "Follow-Up Message", desc: "Re-engagement copy for leads who haven't responded." },
 ];
 
 const DISTRIBUTION_CHANNELS = [
@@ -143,15 +157,30 @@ const DISTRIBUTION_CHANNELS = [
 ];
 
 export default async function MarketingCenterPage() {
-  const campaigns = await fetchActiveCampaigns();
+  const [campaigns, offerSettings] = await Promise.all([
+    fetchActiveCampaigns(),
+    fetchOfferSettings(),
+  ]);
 
   const orderedCategories = ["holiday", "evergreen", "appreciation"] as const;
+
   const campaignByCategory = Object.fromEntries(
     orderedCategories.map((cat) => [
       cat,
       campaigns.find((c) => c.category === cat) ?? null,
     ]),
   );
+
+  function resolveStreamKey(campaign: Campaign): string {
+    return getStreamKey(campaign.category, campaign.slug);
+  }
+
+  function resolveOfferLabel(campaign: Campaign): string {
+    const sk = resolveStreamKey(campaign);
+    const row = offerSettings.find((s) => s.stream_key === sk);
+    const key = row?.offer_key ?? STREAM_DEFAULTS[sk] ?? "percent_10";
+    return OFFER_LABELS[key] ?? key;
+  }
 
   return (
     <div className="min-h-screen bg-[radial-gradient(circle_at_top_right,_rgba(212,175,55,0.16),_transparent_34%),linear-gradient(180deg,#111113_0%,#09090B_45%,#050506_100%)] p-8 text-[#FAFAFA]">
@@ -204,7 +233,13 @@ export default async function MarketingCenterPage() {
                 );
               }
               return (
-                <CampaignKitCard key={campaign.id} campaign={campaign} />
+                <CampaignKitCard
+                  key={campaign.id}
+                  campaign={campaign}
+                  offerLabel={resolveOfferLabel(campaign)}
+                  streamKey={resolveStreamKey(campaign)}
+                  resolvedImageUrl={imageUrl(campaign.image_path)}
+                />
               );
             })}
           </div>
@@ -228,14 +263,12 @@ export default async function MarketingCenterPage() {
                 <div className="rounded-2xl bg-[#D4AF37]/10 p-3 text-[#D4AF37]">
                   {icon}
                 </div>
-                <span className="shrink-0 rounded-full border border-[#D4AF37]/25 bg-[#D4AF37]/8 px-2.5 py-1 text-xs font-black uppercase tracking-wide text-[#D4AF37]/70">
+                <span className="shrink-0 rounded-full border border-[#D4AF37]/25 bg-[#D4AF37]/10 px-2.5 py-1 text-xs font-black uppercase tracking-wide text-[#D4AF37]/70">
                   Ready for buildout
                 </span>
               </div>
 
-              <h3 className="mt-4 text-base font-black text-[#FAFAFA]">
-                {label}
-              </h3>
+              <h3 className="mt-4 text-base font-black text-[#FAFAFA]">{label}</h3>
               <p className="mt-1.5 text-sm leading-6 text-zinc-500">{desc}</p>
             </div>
           ))}
@@ -268,12 +301,12 @@ export default async function MarketingCenterPage() {
               <p className="mt-1 text-xs leading-5 text-zinc-600">{desc}</p>
 
               {status === "coming" && (
-                <p className="mt-3 text-xs font-bold text-zinc-700 uppercase tracking-wide">
+                <p className="mt-3 text-xs font-bold uppercase tracking-wide text-zinc-700">
                   Coming soon
                 </p>
               )}
               {status === "active" && (
-                <p className="mt-3 text-xs font-bold text-emerald-500 uppercase tracking-wide">
+                <p className="mt-3 text-xs font-bold uppercase tracking-wide text-emerald-500">
                   Active
                 </p>
               )}
@@ -316,95 +349,10 @@ export default async function MarketingCenterPage() {
   );
 }
 
-// ── Shared components ──────────────────────────────────────────────────────
-
 function SectionLabel({ children }: { children: ReactNode }) {
   return (
     <p className="text-sm font-black uppercase tracking-[0.2em] text-zinc-300">
       {children}
     </p>
-  );
-}
-
-function CampaignKitCard({ campaign }: { campaign: Campaign }) {
-  const { category, title, image_path, style, campaign_type } = campaign;
-  const url = imageUrl(image_path);
-
-  return (
-    <div className="overflow-hidden rounded-3xl border border-[#D4AF37]/15 bg-[#18181B]/95 transition hover:border-[#D4AF37]/30">
-      {/* Category accent bar */}
-      <div className={`h-1 w-full ${categoryAccentClass(category)}`} />
-
-      {/* Image preview */}
-      <div className="aspect-[4/3] bg-black/40">
-        <img
-          src={url}
-          alt={title}
-          className="h-full w-full object-cover"
-        />
-      </div>
-
-      <div className="p-5">
-        {/* Category + title */}
-        <span
-          className={`inline-block rounded-full border px-2.5 py-0.5 text-xs font-bold ${categoryBadgeClass(category)}`}
-        >
-          {categoryLabel(category)}
-        </span>
-
-        <h3 className="mt-3 text-lg font-black leading-tight text-[#FAFAFA]">
-          {title}
-        </h3>
-
-        {/* Metadata */}
-        <div className="mt-3 flex flex-wrap gap-2">
-          {style && (
-            <span className="rounded-full border border-white/[0.08] bg-black/30 px-2.5 py-0.5 text-xs text-zinc-500">
-              {style}
-            </span>
-          )}
-          {campaign_type && (
-            <span className="rounded-full border border-white/[0.08] bg-black/30 px-2.5 py-0.5 text-xs text-zinc-500">
-              {campaign_type}
-            </span>
-          )}
-        </div>
-
-        <p className="mt-2 truncate font-mono text-xs text-zinc-700">
-          {image_path}
-        </p>
-
-        {/* Quick actions */}
-        <div className="mt-4 border-t border-white/[0.05] pt-4">
-          <p className="mb-2.5 text-xs font-bold uppercase tracking-[0.18em] text-zinc-600">
-            Quick Actions
-          </p>
-          <div className="grid grid-cols-2 gap-2">
-            <QuickActionButton icon={<Download size={12} />} label="Download Asset" />
-            <QuickActionButton icon={<Share2 size={12} />}   label="Social Post" />
-            <QuickActionButton icon={<Mail size={12} />}     label="Email Copy" />
-            <QuickActionButton icon={<MessageSquare size={12} />} label="SMS Copy" />
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function QuickActionButton({
-  icon,
-  label,
-}: {
-  icon: ReactNode;
-  label: string;
-}) {
-  return (
-    <button
-      type="button"
-      className="flex items-center justify-center gap-1.5 rounded-xl border border-white/[0.08] bg-black/30 px-3 py-2 text-xs font-semibold text-zinc-400 transition hover:border-[#D4AF37]/25 hover:text-zinc-200"
-    >
-      {icon}
-      {label}
-    </button>
   );
 }
