@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Clock, Download, Info, TrendingUp, UserCheck, Users } from "lucide-react";
+import { Bell, Clock, Download, Info, TrendingUp, UserCheck, Users } from "lucide-react";
 import { supabaseAdmin } from "@/lib/supabase/server";
 import { OFFER_LABELS } from "@/lib/promotions/offer-options";
 import { LeadCard } from "./lead-card";
@@ -50,6 +50,16 @@ function formatLeadDate(iso: string): string {
   });
 }
 
+async function fetchPendingNotificationCount(): Promise<number> {
+  const { count, error } = await supabaseAdmin
+    .from("ncae_lead_notifications")
+    .select("*", { count: "exact", head: true })
+    .eq("status", "pending");
+
+  if (error) return 0; // table may not exist yet
+  return count ?? 0;
+}
+
 async function fetchLeads(): Promise<Lead[]> {
   const { data, error } = await supabaseAdmin
     .from("ncae_leads")
@@ -79,7 +89,10 @@ async function fetchLeads(): Promise<Lead[]> {
 }
 
 export default async function LeadsPage() {
-  const leads = await fetchLeads();
+  const [leads, pendingNotificationCount] = await Promise.all([
+    fetchLeads(),
+    fetchPendingNotificationCount(),
+  ]);
 
   const newCount       = leads.filter((l) => l.status === "new").length;
   const contactedCount = leads.filter((l) => l.status === "contacted").length;
@@ -116,6 +129,24 @@ export default async function LeadsPage() {
         <SummaryCard label="Contacted"       value={String(contactedCount)}                       icon={<Clock />}     />
         <SummaryCard label="Booked"          value={String(bookedCount)}                          icon={<UserCheck />} />
         <SummaryCard label="Conversion Rate" value={leads.length > 0 ? `${conversionRate}%` : "—"} icon={<TrendingUp />} />
+      </div>
+
+      {/* Notification status panel */}
+      <div className="mt-6 flex items-center justify-between gap-6 rounded-3xl border border-[#D4AF37]/15 bg-[#18181B]/95 px-6 py-5">
+        <div className="flex items-center gap-4">
+          <div className="rounded-2xl bg-[#D4AF37]/15 p-3 text-[#D4AF37]">
+            <Bell size={18} />
+          </div>
+          <div>
+            <p className="font-black text-[#FAFAFA]">Pending Notifications</p>
+            <p className="mt-0.5 text-xs text-zinc-500">
+              Email delivery connection coming soon.
+            </p>
+          </div>
+        </div>
+        <p className="text-4xl font-black text-[#D4AF37]">
+          {pendingNotificationCount}
+        </p>
       </div>
 
       {/* Empty state notice */}
