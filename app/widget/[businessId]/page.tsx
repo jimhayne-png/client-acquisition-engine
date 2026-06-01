@@ -1,4 +1,4 @@
-import { PromotionWidget } from "@/components/promotions/promotion-widget";
+import { WidgetWithLeadCapture } from "@/components/promotions/widget-with-lead-capture";
 import { resolveWidgetPromotions } from "@/lib/promotions/resolve-promotions";
 import { OFFER_LABELS } from "@/lib/promotions/offer-options";
 import { supabaseAdmin } from "@/lib/supabase/server";
@@ -167,9 +167,36 @@ export default async function BusinessWidgetPage({ params }: WidgetPageProps) {
   return (
     <main className="min-h-screen bg-black p-4 text-white sm:p-6 lg:p-8">
       <div className="mx-auto max-w-7xl">
-        <PromotionWidget
+        <WidgetWithLeadCapture
           businessName={business.business_name}
+          businessId={business.id}
           promotions={finalPromotions}
+          leadCapture={{
+            holiday: {
+              source: "Holiday Offer",
+              offerLabel: finalPromotions.holiday.offer,
+              offerKey: holidayOfferKey,
+              campaignSlug:
+                campaigns.find((c) => c.category === "holiday")?.slug ?? "",
+            },
+            evergreen: {
+              source:
+                evergreenCampaign && isEarlyBirdSlug(evergreenCampaign.slug)
+                  ? "Early Bird Offer"
+                  : "Evergreen Offer",
+              offerLabel: finalPromotions.evergreen.offer,
+              offerKey: evergreenOfferKey,
+              campaignSlug: evergreenCampaign?.slug ?? "",
+            },
+            appreciation: {
+              source: "Appreciation Offer",
+              offerLabel: finalPromotions.appreciation.offer,
+              offerKey: appreciationOfferKey,
+              campaignSlug:
+                campaigns.find((c) => c.category === "appreciation")?.slug ??
+                "",
+            },
+          }}
         />
       </div>
     </main>

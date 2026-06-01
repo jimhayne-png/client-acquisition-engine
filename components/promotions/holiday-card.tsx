@@ -1,3 +1,5 @@
+"use client";
+
 type HolidayCardTheme = "gold" | "emerald" | "winter" | "romantic";
 
 type HolidayCardProps = {
@@ -7,6 +9,7 @@ type HolidayCardProps = {
   startDate?: string;
   endDate?: string;
   ctaText?: string;
+  onCtaClick?: () => void;
   theme?: HolidayCardTheme;
   imageUrl?: string;
   mobileImageUrl?: string;
@@ -38,7 +41,8 @@ export function HolidayCard({
   offer,
   startDate,
   endDate,
-  ctaText = "View Special",
+  ctaText = "Claim Offer",
+  onCtaClick,
   theme = "gold",
   imageUrl,
   mobileImageUrl,
@@ -113,6 +117,7 @@ export function HolidayCard({
 
           <button
             type="button"
+            onClick={onCtaClick}
             className="rounded-full border border-white/15 bg-white px-5 py-2.5 text-sm font-semibold text-black transition hover:bg-white/90"
           >
             {ctaText}

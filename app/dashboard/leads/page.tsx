@@ -10,6 +10,10 @@ import {
   UserCheck,
   Users,
 } from "lucide-react";
+import { supabaseAdmin } from "@/lib/supabase/server";
+import { OFFER_LABELS } from "@/lib/promotions/offer-options";
+
+export const dynamic = "force-dynamic";
 
 type LeadStatus = "new" | "contacted" | "booked" | "lost";
 
@@ -23,93 +27,58 @@ type Lead = {
   status: LeadStatus;
 };
 
-const SAMPLE_LEADS: Lead[] = [
-  // New
-  {
-    id: "1",
-    name: "Maria Chen",
-    source: "Holiday Offer",
-    offer: "10% Off",
-    contact: "Phone",
-    date: "May 29",
-    status: "new",
-  },
-  {
-    id: "2",
-    name: "James Torres",
-    source: "Website Widget",
-    offer: "Bring a Friend — Each Save 20%",
-    contact: "Email",
-    date: "May 30",
-    status: "new",
-  },
-  {
-    id: "3",
-    name: "Patricia Moore",
-    source: "Evergreen Offer",
-    offer: "$10 Off",
-    contact: "Text",
-    date: "May 31",
-    status: "new",
-  },
-  // Contacted
-  {
-    id: "4",
-    name: "David Kim",
-    source: "Appreciation Offer",
-    offer: "10% Off",
-    contact: "Phone",
-    date: "May 27",
-    status: "contacted",
-  },
-  {
-    id: "5",
-    name: "Sandra Lee",
-    source: "Holiday Offer",
-    offer: "15% Off",
-    contact: "Email",
-    date: "May 25",
-    status: "contacted",
-  },
-  // Booked
-  {
-    id: "6",
-    name: "Robert Johnson",
-    source: "Evergreen Offer",
-    offer: "$10 Off",
-    contact: "Phone",
-    date: "May 20",
-    status: "booked",
-  },
-  {
-    id: "7",
-    name: "Emily Davis",
-    source: "Website Widget",
-    offer: "10% Off",
-    contact: "Text",
-    date: "May 22",
-    status: "booked",
-  },
-  // Lost / Not Ready
-  {
-    id: "8",
-    name: "Michael Brown",
-    source: "Holiday Offer",
-    offer: "No Discount",
-    contact: "Email",
-    date: "May 18",
-    status: "lost",
-  },
-  {
-    id: "9",
-    name: "Karen Wilson",
-    source: "Appreciation Offer",
-    offer: "10% Off",
-    contact: "Phone",
-    date: "May 15",
-    status: "lost",
-  },
-];
+type DbLead = {
+  id: string;
+  customer_name: string | null;
+  source: string | null;
+  offer_key: string | null;
+  status: string | null;
+  notes: string | null;
+  created_at: string;
+};
+
+const VALID_STATUSES: LeadStatus[] = ["new", "contacted", "booked", "lost"];
+
+function parseContactMethod(notes: string | null): "Phone" | "Email" | "Text" {
+  if (!notes) return "Phone";
+  if (notes.includes("Email")) return "Email";
+  if (notes.includes("Text")) return "Text";
+  return "Phone";
+}
+
+function formatLeadDate(iso: string): string {
+  return new Date(iso).toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+  });
+}
+
+async function fetchLeads(): Promise<Lead[]> {
+  const { data, error } = await supabaseAdmin
+    .from("ncae_leads")
+    .select("id, customer_name, source, offer_key, status, notes, created_at")
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    console.error("[LeadsPage] fetch error:", error.message);
+    return [];
+  }
+
+  return (data as DbLead[]).map((row): Lead => ({
+    id: row.id,
+    name: row.customer_name ?? "Unknown",
+    source: row.source ?? "Widget",
+    offer:
+      OFFER_LABELS[row.offer_key ?? ""] ??
+      row.offer_key ??
+      "—",
+    contact: parseContactMethod(row.notes),
+    date: formatLeadDate(row.created_at),
+    status: VALID_STATUSES.includes(row.status as LeadStatus)
+      ? (row.status as LeadStatus)
+      : "new",
+  }));
+}
 
 type ColumnConfig = {
   id: LeadStatus;
@@ -145,16 +114,15 @@ const COLUMNS: ColumnConfig[] = [
   },
 ];
 
-const newCount = SAMPLE_LEADS.filter((l) => l.status === "new").length;
-const contactedCount = SAMPLE_LEADS.filter(
-  (l) => l.status === "contacted",
-).length;
-const bookedCount = SAMPLE_LEADS.filter((l) => l.status === "booked").length;
-const conversionRate = Math.round(
-  (bookedCount / SAMPLE_LEADS.length) * 100,
-);
+export default async function LeadsPage() {
+  const leads = await fetchLeads();
 
-export default function LeadsPage() {
+  const newCount = leads.filter((l) => l.status === "new").length;
+  const contactedCount = leads.filter((l) => l.status === "contacted").length;
+  const bookedCount = leads.filter((l) => l.status === "booked").length;
+  const conversionRate =
+    leads.length > 0 ? Math.round((bookedCount / leads.length) * 100) : 0;
+
   return (
     <div className="min-h-screen bg-[radial-gradient(circle_at_top_right,_rgba(212,175,55,0.16),_transparent_34%),linear-gradient(180deg,#111113_0%,#09090B_45%,#050506_100%)] p-8 text-[#FAFAFA]">
       {/* Header */}
@@ -197,27 +165,29 @@ export default function LeadsPage() {
         />
         <SummaryCard
           label="Conversion Rate"
-          value={`${conversionRate}%`}
+          value={leads.length > 0 ? `${conversionRate}%` : "—"}
           icon={<TrendingUp />}
         />
       </div>
 
-      {/* Notice */}
-      <div className="mt-6 flex items-center gap-3 rounded-2xl border border-[#D4AF37]/15 bg-[#D4AF37]/5 px-5 py-3">
-        <Info size={14} className="shrink-0 text-[#D4AF37]" />
-        <p className="text-xs font-semibold text-zinc-400">
-          Showing sample data. Lead capture connection coming soon — leads from
-          your widget and campaigns will appear here automatically.
-        </p>
-      </div>
+      {/* Notice — shown when no leads exist yet */}
+      {leads.length === 0 && (
+        <div className="mt-6 flex items-center gap-3 rounded-2xl border border-[#D4AF37]/15 bg-[#D4AF37]/5 px-5 py-3">
+          <Info size={14} className="shrink-0 text-[#D4AF37]" />
+          <p className="text-xs font-semibold text-zinc-400">
+            No leads yet. When visitors claim an offer on your widget, they will
+            appear here automatically.
+          </p>
+        </div>
+      )}
 
       {/* Pipeline */}
       <div className="mt-8 overflow-x-auto pb-4">
         <div className="grid min-w-[860px] grid-cols-4 gap-5 lg:min-w-0">
           {COLUMNS.map((col) => {
-            const leads = SAMPLE_LEADS.filter((l) => l.status === col.id);
+            const colLeads = leads.filter((l) => l.status === col.id);
             return (
-              <PipelineColumn key={col.id} column={col} leads={leads} />
+              <PipelineColumn key={col.id} column={col} leads={colLeads} />
             );
           })}
         </div>
@@ -248,9 +218,13 @@ function PipelineColumn({
         </div>
 
         <div className="mt-4 space-y-3">
-          {leads.map((lead) => (
-            <LeadCard key={lead.id} lead={lead} />
-          ))}
+          {leads.length === 0 ? (
+            <p className="rounded-2xl border border-white/[0.04] bg-black/20 px-4 py-5 text-center text-xs text-zinc-600">
+              No leads
+            </p>
+          ) : (
+            leads.map((lead) => <LeadCard key={lead.id} lead={lead} />)
+          )}
         </div>
       </div>
     </div>
@@ -294,8 +268,10 @@ function sourceBadgeClass(source: string): string {
       return "bg-emerald-500/15 text-emerald-400 border-emerald-500/30";
     case "Appreciation Offer":
       return "bg-violet-500/15 text-violet-400 border-violet-500/30";
-    default:
+    case "Early Bird Offer":
       return "bg-sky-500/15 text-sky-400 border-sky-500/30";
+    default:
+      return "bg-zinc-500/15 text-zinc-400 border-zinc-500/30";
   }
 }
 

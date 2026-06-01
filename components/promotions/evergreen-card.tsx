@@ -1,3 +1,5 @@
+"use client";
+
 type EvergreenCardTheme = "gold" | "emerald" | "blue" | "sunset";
 
 type EvergreenCardProps = {
@@ -6,6 +8,7 @@ type EvergreenCardProps = {
   offer: string;
   activeWindow?: string;
   ctaText?: string;
+  onCtaClick?: () => void;
   theme?: EvergreenCardTheme;
   intelligentMode?: string;
   imageUrl?: string;
@@ -37,7 +40,8 @@ export function EvergreenCard({
   subtitle,
   offer,
   activeWindow = "Available for a limited time",
-  ctaText = "View Special",
+  ctaText = "Claim Offer",
+  onCtaClick,
   theme = "blue",
   intelligentMode = "Featured Special",
   imageUrl,
@@ -112,6 +116,7 @@ export function EvergreenCard({
 
           <button
             type="button"
+            onClick={onCtaClick}
             className="rounded-full border border-white/15 bg-white px-5 py-2.5 text-sm font-semibold text-black transition hover:bg-white/90"
           >
             {ctaText}

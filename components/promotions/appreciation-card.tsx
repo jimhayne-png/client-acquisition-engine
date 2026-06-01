@@ -1,3 +1,5 @@
+"use client";
+
 type AppreciationCardTheme = "gold" | "emerald" | "blue" | "purple";
 
 type AppreciationCardProps = {
@@ -7,6 +9,7 @@ type AppreciationCardProps = {
   offer: string;
   weekLabel?: string;
   ctaText?: string;
+  onCtaClick?: () => void;
   theme?: AppreciationCardTheme;
   imageUrl?: string;
   mobileImageUrl?: string;
@@ -38,7 +41,8 @@ export function AppreciationCard({
   subtitle,
   offer,
   weekLabel = "This week",
-  ctaText = "View Special",
+  ctaText = "Claim Offer",
+  onCtaClick,
   theme = "purple",
   imageUrl,
   mobileImageUrl,
@@ -112,6 +116,7 @@ export function AppreciationCard({
 
           <button
             type="button"
+            onClick={onCtaClick}
             className="rounded-full border border-white/15 bg-white px-5 py-2.5 text-sm font-semibold text-black transition hover:bg-white/90"
           >
             {ctaText}
