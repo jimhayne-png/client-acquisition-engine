@@ -3,8 +3,8 @@ import {
   CalendarDays,
   HeartHandshake,
   Megaphone,
-  Sparkles,
   Target,
+  Zap,
 } from "lucide-react";
 import { supabaseAdmin } from "@/lib/supabase/server";
 import { CampaignCard } from "./campaign-card";
@@ -30,24 +30,13 @@ type StreamOfferRow = {
 const BUCKET = "campaign-images";
 
 const STREAM_DEFAULTS: Record<string, string> = {
-  holiday: "percent_10",
-  evergreen: "dollars_10",
+  holiday:     "percent_10",
+  evergreen:   "dollars_10",
   appreciation: "percent_10",
-  early_bird: "percent_10",
+  early_bird:  "percent_10",
 };
 
-function effectiveStreamKey(
-  category: string,
-  slug: string,
-): "holiday" | "evergreen" | "appreciation" | "early_bird" {
-  if (
-    category === "evergreen" &&
-    (slug.startsWith("early_bird") || slug.startsWith("early-bird"))
-  ) {
-    return "early_bird";
-  }
-  return category as "holiday" | "evergreen" | "appreciation";
-}
+// ── Data fetchers ─────────────────────────────────────────────────────────────
 
 async function getPrimaryBusinessId(): Promise<string | null> {
   const { data, error } = await supabaseAdmin
@@ -62,7 +51,6 @@ async function getPrimaryBusinessId(): Promise<string | null> {
     return null;
   }
 
-  console.log("[CampaignsPage] businessId resolved:", data?.id ?? "null — no businesses found");
   return data?.id ?? null;
 }
 
@@ -84,10 +72,11 @@ async function getEarlyBirdLimit(businessId: string): Promise<string> {
     .eq("setting_key", "early_bird_usage_limit")
     .maybeSingle();
 
-  if (error) return "unlimited"; // table may not exist yet
+  if (error) return "unlimited";
   return data?.setting_value ?? "unlimited";
 }
 
+// Returns the early-bird campaign from ncae_campaigns (management only — not widget logic).
 async function getActiveEarlyBirdCampaign(): Promise<Campaign | null> {
   const { data, error } = await supabaseAdmin
     .from("ncae_campaigns")
@@ -101,34 +90,56 @@ async function getActiveEarlyBirdCampaign(): Promise<Campaign | null> {
   return data as Campaign;
 }
 
+// Returns a normal (non-early-bird) evergreen campaign from ncae_campaigns.
+// The view ncae_selected_campaigns_today is NOT used here — it may hold an
+// early-bird slug in the evergreen slot, which would cause a duplicate card.
+async function getNormalEvergreenCampaign(): Promise<Campaign | null> {
+  const { data, error } = await supabaseAdmin
+    .from("ncae_campaigns")
+    .select("id, category, slug, title, image_path, campaign_type, style, priority")
+    .eq("category", "evergreen")
+    .not("slug", "ilike", "early%")
+    .order("priority", { ascending: true })
+    .order("title", { ascending: true })
+    .limit(1)
+    .maybeSingle();
+
+  if (error || !data) return null;
+  return data as Campaign;
+}
+
+// ── Page ──────────────────────────────────────────────────────────────────────
+
 export default async function CampaignsPage() {
-  const [campaignResult, businessId, earlyBirdCampaign] = await Promise.all([
-    supabaseAdmin
-      .from("ncae_selected_campaigns_today")
-      .select("id, category, slug, title, image_path, campaign_type, style, priority")
-      .order("priority", { ascending: true }),
-    getPrimaryBusinessId(),
-    getActiveEarlyBirdCampaign(),
-  ]);
+  // Holiday and Appreciation still come from the view (one per category, scheduled).
+  // Early Bird and normal Evergreen are sourced from ncae_campaigns directly.
+  const [selectedResult, businessId, earlyBirdCampaign, normalEvergreenCampaign] =
+    await Promise.all([
+      supabaseAdmin
+        .from("ncae_selected_campaigns_today")
+        .select("id, category, slug, title, image_path, campaign_type, style, priority")
+        .in("category", ["holiday", "appreciation"])
+        .order("priority", { ascending: true }),
+      getPrimaryBusinessId(),
+      getActiveEarlyBirdCampaign(),
+      getNormalEvergreenCampaign(),
+    ]);
 
-  const { data, error } = campaignResult;
-  const campaigns = (data ?? []) as Campaign[];
+  const { data: selectedData, error } = selectedResult;
+  const selectedCampaigns = (selectedData ?? []) as Campaign[];
 
-  const [offerSettings, earlyBirdLimit]: [StreamOfferRow[], string] =
-    businessId
-      ? await Promise.all([getOfferSettings(businessId), getEarlyBirdLimit(businessId)])
-      : [[], "unlimited"];
+  const holidayCampaign    = selectedCampaigns.find((c) => c.category === "holiday") ?? null;
+  const appreciationCampaign = selectedCampaigns.find((c) => c.category === "appreciation") ?? null;
 
-  const holidayCount = campaigns.filter((c) => c.category === "holiday").length;
-  const evergreenCount = campaigns.filter((c) => c.category === "evergreen").length;
-  const appreciationCount = campaigns.filter((c) => c.category === "appreciation").length;
+  const [offerSettings, earlyBirdLimit]: [StreamOfferRow[], string] = businessId
+    ? await Promise.all([getOfferSettings(businessId), getEarlyBirdLimit(businessId)])
+    : [[], "unlimited"];
 
-  function imageUrl(path: string) {
+  function imageUrl(path: string): string {
     return supabaseAdmin.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
   }
 
-  function currentOfferKey(category: string, slug: string): string {
-    const streamKey = effectiveStreamKey(category, slug);
+  function offerKeyForStream(streamKey: string): string {
     const row = offerSettings.find((s) => s.stream_key === streamKey);
     return row?.offer_key ?? STREAM_DEFAULTS[streamKey] ?? "no_discount";
   }
@@ -143,6 +154,7 @@ export default async function CampaignsPage() {
 
   return (
     <div className="min-h-screen bg-[radial-gradient(circle_at_top_right,_rgba(212,175,55,0.16),_transparent_34%),linear-gradient(180deg,#111113_0%,#09090B_45%,#050506_100%)] p-8 text-[#FAFAFA]">
+      {/* Header */}
       <div className="flex items-start justify-between gap-8">
         <div>
           <p className="text-sm font-bold uppercase tracking-[0.25em] text-[#D4AF37]">
@@ -154,86 +166,66 @@ export default async function CampaignsPage() {
           </h1>
 
           <p className="mt-5 max-w-3xl text-lg leading-8 text-zinc-300">
-            One active campaign selected per category using scheduling,
-            priority, and intelligent campaign selection logic.
+            One active campaign managed per category. Early Bird and Evergreen
+            are tracked separately here — the public widget shows only one
+            evergreen slot.
           </p>
         </div>
 
-        <button className="flex items-center gap-2 rounded-2xl bg-[#D4AF37] px-6 py-4 font-black text-black shadow-[0_0_30px_rgba(212,175,55,0.22)] transition hover:bg-[#FACC15]">
+        <button className="flex shrink-0 items-center gap-2 rounded-2xl bg-[#D4AF37] px-6 py-4 font-black text-black shadow-[0_0_30px_rgba(212,175,55,0.22)] transition hover:bg-[#FACC15]">
           <Megaphone size={18} />
           Campaign Library
         </button>
       </div>
 
-      <div className="mt-10 grid grid-cols-4 gap-5">
-        <SummaryCard
-          label="Displayed Campaigns"
-          value={String(campaigns.length)}
-          icon={<Sparkles />}
-        />
-
+      {/* Summary cards — one per stream */}
+      <div className="mt-10 grid grid-cols-2 gap-5 lg:grid-cols-4">
         <SummaryCard
           label="Holiday Active"
-          value={String(holidayCount)}
+          value={holidayCampaign ? "1" : "0"}
           icon={<CalendarDays />}
         />
-
+        <SummaryCard
+          label="Early Bird Active"
+          value={earlyBirdCampaign ? "1" : "0"}
+          icon={<Zap />}
+        />
         <SummaryCard
           label="Evergreen Active"
-          value={String(evergreenCount)}
+          value={normalEvergreenCampaign ? "1" : "0"}
           icon={<Target />}
         />
-
         <SummaryCard
           label="Appreciation Active"
-          value={String(appreciationCount)}
+          value={appreciationCampaign ? "1" : "0"}
           icon={<HeartHandshake />}
         />
       </div>
 
-      <div className="mt-10 grid grid-cols-1 gap-8 lg:grid-cols-3">
-        {/* Holiday */}
-        {campaigns
-          .filter((c) => c.category === "holiday")
-          .map((campaign) => (
-            <CampaignCard
-              key={campaign.id}
-              id={campaign.id}
-              category={campaign.category}
-              streamKey={effectiveStreamKey(campaign.category, campaign.slug)}
-              title={campaign.title}
-              resolvedImageUrl={imageUrl(campaign.image_path)}
-              image_path={campaign.image_path}
-              style={campaign.style}
-              campaign_type={campaign.campaign_type}
-              priority={campaign.priority}
-              businessId={businessId}
-              currentOfferKey={currentOfferKey(campaign.category, campaign.slug)}
-            />
-          ))}
+      {/* Campaign cards — 4 separate streams */}
+      <div className="mt-10 grid grid-cols-1 gap-8 lg:grid-cols-2 xl:grid-cols-4">
+        {/* 1. Holiday — from ncae_selected_campaigns_today */}
+        {holidayCampaign ? (
+          <CampaignCard
+            key={holidayCampaign.id}
+            id={holidayCampaign.id}
+            category={holidayCampaign.category}
+            streamKey="holiday"
+            title={holidayCampaign.title}
+            resolvedImageUrl={imageUrl(holidayCampaign.image_path)}
+            image_path={holidayCampaign.image_path}
+            style={holidayCampaign.style}
+            campaign_type={holidayCampaign.campaign_type}
+            priority={holidayCampaign.priority}
+            businessId={businessId}
+            currentOfferKey={offerKeyForStream("holiday")}
+          />
+        ) : (
+          <EmptySlot label="Holiday" />
+        )}
 
-        {/* Evergreen */}
-        {campaigns
-          .filter((c) => c.category === "evergreen")
-          .map((campaign) => (
-            <CampaignCard
-              key={campaign.id}
-              id={campaign.id}
-              category={campaign.category}
-              streamKey={effectiveStreamKey(campaign.category, campaign.slug)}
-              title={campaign.title}
-              resolvedImageUrl={imageUrl(campaign.image_path)}
-              image_path={campaign.image_path}
-              style={campaign.style}
-              campaign_type={campaign.campaign_type}
-              priority={campaign.priority}
-              businessId={businessId}
-              currentOfferKey={currentOfferKey(campaign.category, campaign.slug)}
-            />
-          ))}
-
-        {/* Early Bird — always shown when an early bird campaign exists in ncae_campaigns */}
-        {earlyBirdCampaign && (
+        {/* 2. Early Bird — from ncae_campaigns (slug starts with early%) */}
+        {earlyBirdCampaign ? (
           <CampaignCard
             key={`early-bird-${earlyBirdCampaign.id}`}
             id={earlyBirdCampaign.id}
@@ -246,34 +238,63 @@ export default async function CampaignsPage() {
             campaign_type={earlyBirdCampaign.campaign_type}
             priority={earlyBirdCampaign.priority}
             businessId={businessId}
-            currentOfferKey={currentOfferKey(
-              earlyBirdCampaign.category,
-              earlyBirdCampaign.slug,
-            )}
+            currentOfferKey={offerKeyForStream("early_bird")}
             currentEarlyBirdLimit={earlyBirdLimit}
           />
+        ) : (
+          <EmptySlot label="Early Bird" />
         )}
 
-        {/* Appreciation */}
-        {campaigns
-          .filter((c) => c.category === "appreciation")
-          .map((campaign) => (
-            <CampaignCard
-              key={campaign.id}
-              id={campaign.id}
-              category={campaign.category}
-              streamKey={effectiveStreamKey(campaign.category, campaign.slug)}
-              title={campaign.title}
-              resolvedImageUrl={imageUrl(campaign.image_path)}
-              image_path={campaign.image_path}
-              style={campaign.style}
-              campaign_type={campaign.campaign_type}
-              priority={campaign.priority}
-              businessId={businessId}
-              currentOfferKey={currentOfferKey(campaign.category, campaign.slug)}
-            />
-          ))}
+        {/* 3. Normal Evergreen — from ncae_campaigns directly (slug NOT early%) */}
+        {normalEvergreenCampaign ? (
+          <CampaignCard
+            key={normalEvergreenCampaign.id}
+            id={normalEvergreenCampaign.id}
+            category={normalEvergreenCampaign.category}
+            streamKey="evergreen"
+            title={normalEvergreenCampaign.title}
+            resolvedImageUrl={imageUrl(normalEvergreenCampaign.image_path)}
+            image_path={normalEvergreenCampaign.image_path}
+            style={normalEvergreenCampaign.style}
+            campaign_type={normalEvergreenCampaign.campaign_type}
+            priority={normalEvergreenCampaign.priority}
+            businessId={businessId}
+            currentOfferKey={offerKeyForStream("evergreen")}
+          />
+        ) : (
+          <EmptySlot label="Evergreen" />
+        )}
+
+        {/* 4. Appreciation — from ncae_selected_campaigns_today */}
+        {appreciationCampaign ? (
+          <CampaignCard
+            key={appreciationCampaign.id}
+            id={appreciationCampaign.id}
+            category={appreciationCampaign.category}
+            streamKey="appreciation"
+            title={appreciationCampaign.title}
+            resolvedImageUrl={imageUrl(appreciationCampaign.image_path)}
+            image_path={appreciationCampaign.image_path}
+            style={appreciationCampaign.style}
+            campaign_type={appreciationCampaign.campaign_type}
+            priority={appreciationCampaign.priority}
+            businessId={businessId}
+            currentOfferKey={offerKeyForStream("appreciation")}
+          />
+        ) : (
+          <EmptySlot label="Appreciation" />
+        )}
       </div>
+    </div>
+  );
+}
+
+// ── Shared components ─────────────────────────────────────────────────────────
+
+function EmptySlot({ label }: { label: string }) {
+  return (
+    <div className="flex min-h-[200px] items-center justify-center rounded-3xl border border-white/[0.05] bg-[#18181B]/60 p-6 text-center">
+      <p className="text-sm text-zinc-600">No {label} campaign active</p>
     </div>
   );
 }
@@ -300,7 +321,6 @@ function SummaryCard({
       </div>
 
       <p className="mt-6 text-4xl font-black">{value}</p>
-
       <p className="mt-2 text-zinc-300">{label}</p>
     </div>
   );

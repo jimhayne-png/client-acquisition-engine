@@ -195,7 +195,7 @@ export function LeadDetailModal({ lead, isOpen, onClose }: LeadDetailModalProps)
                 )}
               </DetailRow>
 
-              <DetailRow label="Contact Preference">
+              <DetailRow label="Contact Method">
                 {lead.contact}
               </DetailRow>
             </div>

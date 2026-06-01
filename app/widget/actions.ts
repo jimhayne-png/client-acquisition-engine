@@ -9,7 +9,9 @@ export type SubmitLeadPayload = {
   customerName: string;
   email: string;
   phone: string;
-  contactMethod: string;
+  birthdayMonth?: number | null;
+  birthdayDay?: number | null;
+  birthdayClubOptIn?: boolean | null;
   source: string;
   campaignSlug: string;
   offerKey: string;
@@ -139,7 +141,9 @@ export async function submitLead(payload: SubmitLeadPayload) {
     customerName,
     email,
     phone,
-    contactMethod,
+    birthdayMonth,
+    birthdayDay,
+    birthdayClubOptIn,
     source,
     campaignSlug,
     offerKey,
@@ -150,7 +154,7 @@ export async function submitLead(payload: SubmitLeadPayload) {
   }
 
   const normEmail = normalizeEmail(email);
-  const normPhone = normalizePhone(phone);
+  const normPhone = normalizePhone(phone ?? "");
   const campaignType = detectCampaignType(source);
 
   // ── Usage-limit checks ────────────────────────────────────────────────────
@@ -211,21 +215,40 @@ export async function submitLead(payload: SubmitLeadPayload) {
 
   // ── Insert lead ───────────────────────────────────────────────────────────
 
-  const { data: newLead, error } = await supabaseAdmin
+  const basePayload: Record<string, unknown> = {
+    business_id: businessId,
+    customer_name: customerName.trim(),
+    email: email.trim() || null,
+    phone: phone?.trim() || null,
+    source,
+    campaign_slug: campaignSlug || null,
+    offer_key: offerKey || null,
+    status: "new",
+    notes: "Offer requested by email",
+  };
+
+  // Include birthday fields if provided — gracefully omit if columns don't exist yet
+  if (birthdayMonth != null) basePayload.birthday_month = birthdayMonth;
+  if (birthdayDay != null)   basePayload.birthday_day   = birthdayDay;
+  if (birthdayClubOptIn != null) basePayload.birthday_club_opt_in = birthdayClubOptIn;
+
+  let { data: newLead, error } = await supabaseAdmin
     .from("ncae_leads")
-    .insert({
-      business_id: businessId,
-      customer_name: customerName.trim(),
-      email: email.trim() || null,
-      phone: phone.trim() || null,
-      source,
-      campaign_slug: campaignSlug || null,
-      offer_key: offerKey || null,
-      status: "new",
-      notes: `Contact via: ${contactMethod}`,
-    })
+    .insert(basePayload)
     .select("id")
     .single();
+
+  // Postgres 42703 = column does not exist → retry without birthday fields
+  if (error?.code === "42703") {
+    delete basePayload.birthday_month;
+    delete basePayload.birthday_day;
+    delete basePayload.birthday_club_opt_in;
+    ({ data: newLead, error } = await supabaseAdmin
+      .from("ncae_leads")
+      .insert(basePayload)
+      .select("id")
+      .single());
+  }
 
   if (error || !newLead) {
     console.error("[submitLead] Supabase error:", {
@@ -236,49 +259,108 @@ export async function submitLead(payload: SubmitLeadPayload) {
     return { success: false, message: error?.message ?? "Insert failed." };
   }
 
-  // ── Notification log (non-blocking) ──────────────────────────────────────
+  // ── Notification logs (non-blocking) ─────────────────────────────────────
 
   try {
-    const { data: bizData } = await supabaseAdmin
-      .from("businesses")
-      .select("email")
-      .eq("id", businessId)
-      .maybeSingle();
-
-    const recipientEmail =
-      bizData && "email" in (bizData as object)
-        ? ((bizData as Record<string, unknown>).email as string | null) ?? null
-        : null;
-
     const offerLabel = OFFER_LABELS[offerKey] ?? offerKey ?? "—";
 
-    const message = [
+    // Fetch business profile and campaign in parallel
+    const [bizResult, campaignResult] = await Promise.all([
+      supabaseAdmin
+        .from("businesses")
+        .select("email, business_name, phone, website_url")
+        .eq("id", businessId)
+        .maybeSingle(),
+      supabaseAdmin
+        .from("ncae_campaigns")
+        .select("title, image_path")
+        .eq("slug", campaignSlug)
+        .maybeSingle(),
+    ]);
+
+    const biz = (bizResult.data ?? {}) as Record<string, unknown>;
+    const campaign = (campaignResult.data ?? {}) as Record<string, unknown>;
+
+    const businessEmail = (biz.email as string | null) ?? null;
+    const businessName  = (biz.business_name as string | null) ?? null;
+    const businessPhone = (biz.phone as string | null) ?? null;
+    const businessWebsite = (biz.website_url as string | null) ?? null;
+
+    const campaignTitle     = (campaign.title as string | null) ?? null;
+    const campaignImagePath = (campaign.image_path as string | null) ?? null;
+    const campaignImageUrl  = campaignImagePath
+      ? supabaseAdmin.storage.from("campaign-images").getPublicUrl(campaignImagePath).data.publicUrl
+      : null;
+
+    // A. Business notification
+    const businessMessage = [
       "New lead received",
       "",
       `Name: ${customerName.trim()}`,
       `Email: ${email.trim() || "Not provided"}`,
-      `Phone: ${phone.trim() || "Not provided"}`,
+      `Phone: ${phone?.trim() || "Not provided"}`,
       `Source: ${source}`,
       `Offer: ${offerLabel}`,
-      `Preferred contact: ${contactMethod}`,
     ].join("\n");
 
-    const { error: notifError } = await supabaseAdmin
+    const { error: bizNotifError } = await supabaseAdmin
       .from("ncae_lead_notifications")
       .insert({
         lead_id: newLead.id,
         business_id: businessId,
-        notification_type: "email",
-        recipient_email: recipientEmail,
+        notification_type: "business_notification_email",
+        recipient_email: businessEmail,
         subject: "New Lead Received",
-        message,
+        message: businessMessage,
         status: "pending",
       });
 
-    if (notifError) {
-      console.error("[submitLead] notification log error:", {
-        code: notifError.code,
-        message: notifError.message,
+    if (bizNotifError) {
+      console.error("[submitLead] business notification error:", {
+        code: bizNotifError.code,
+        message: bizNotifError.message,
+      });
+    }
+
+    // B. Customer offer email
+    const contactLines: string[] = [];
+    if (businessPhone)   contactLines.push(`Phone: ${businessPhone}`);
+    if (businessEmail)   contactLines.push(`Email: ${businessEmail}`);
+    if (businessWebsite) contactLines.push(`Website: ${businessWebsite}`);
+
+    const customerMessage = [
+      `Hi ${customerName.trim()},`,
+      "",
+      `Here are the details for your ${campaignTitle ?? source} offer:`,
+      "",
+      `Offer: ${offerLabel}`,
+      campaignTitle    ? `Campaign: ${campaignTitle}`    : null,
+      campaignImageUrl ? `Image URL: ${campaignImageUrl}` : null,
+      campaignImagePath ? `Image path: ${campaignImagePath}` : null,
+      "",
+      "Mention this offer when contacting us.",
+      "Valid for a limited time.",
+      ...(contactLines.length > 0 ? ["", "Contact us:", ...contactLines] : []),
+    ]
+      .filter((line) => line !== null)
+      .join("\n");
+
+    const { error: custNotifError } = await supabaseAdmin
+      .from("ncae_lead_notifications")
+      .insert({
+        lead_id: newLead.id,
+        business_id: businessId,
+        notification_type: "customer_offer_email",
+        recipient_email: email.trim() || null,
+        subject: `Your ${campaignTitle ?? source} Offer`,
+        message: customerMessage,
+        status: "pending",
+      });
+
+    if (custNotifError) {
+      console.error("[submitLead] customer notification error:", {
+        code: custNotifError.code,
+        message: custNotifError.message,
       });
     }
   } catch (notifErr) {

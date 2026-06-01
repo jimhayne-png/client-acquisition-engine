@@ -36,10 +36,9 @@ const COLUMNS: ColumnConfig[] = [
   { id: "lost",      label: "Lost / Not Ready", accentBg: "bg-zinc-500",    countColor: "text-zinc-500"    },
 ];
 
-function parseContactMethod(notes: string | null): "Phone" | "Email" | "Text" {
+function parseContactMethod(notes: string | null): "Phone" | "Email" {
   if (!notes) return "Phone";
   if (notes.includes("Email")) return "Email";
-  if (notes.includes("Text")) return "Text";
   return "Phone";
 }
 

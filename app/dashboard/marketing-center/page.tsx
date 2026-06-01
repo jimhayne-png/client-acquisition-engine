@@ -5,7 +5,6 @@ import {
   LayoutTemplate,
   Mail,
   Megaphone,
-  MessageSquare,
   MonitorPlay,
   Printer,
   QrCode,
@@ -105,19 +104,11 @@ const COPY_EXAMPLES = [
     content: "Your special offer is waiting — claim it before it expires",
     note: "Subject line for promotional email",
   },
-  {
-    icon: <MessageSquare size={15} />,
-    type: "SMS Message",
-    content:
-      "Hi! We have a featured promotion available for a limited time. Mention this message when you contact us to claim your offer. Reply STOP to opt out.",
-    note: "160-char SMS outreach message",
-  },
 ];
 
 const CONTENT_TEMPLATES = [
   { icon: <Share2 size={18} />,        label: "Social Post",      desc: "Captions and visuals for Instagram and Facebook." },
   { icon: <Mail size={18} />,          label: "Email Campaign",    desc: "Subject lines, headers, and body copy for email sends." },
-  { icon: <MessageSquare size={18} />, label: "SMS Message",       desc: "Short-form outreach messages for opted-in contacts." },
   { icon: <QrCode size={18} />,        label: "QR Flyer",          desc: "Printable flyer designs with scannable QR codes." },
   { icon: <MonitorPlay size={18} />,   label: "Website Banner",    desc: "Promotional banners sized for website placements." },
   { icon: <Reply size={18} />,         label: "Follow-Up Message", desc: "Re-engagement copy for leads who haven't responded." },
@@ -140,12 +131,6 @@ const DISTRIBUTION_CHANNELS = [
     icon: <Mail size={18} />,
     label: "Email List",
     desc: "Send promotions to your email contacts.",
-    status: "coming" as const,
-  },
-  {
-    icon: <MessageSquare size={18} />,
-    label: "SMS List",
-    desc: "Text opted-in contacts with offers.",
     status: "coming" as const,
   },
   {

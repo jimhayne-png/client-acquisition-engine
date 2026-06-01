@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Download, Mail, MessageSquare, Share2 } from "lucide-react";
+import { Download, Mail, Share2 } from "lucide-react";
 import {
   generateEmailCopy,
   generateSocialPost,
@@ -66,7 +66,13 @@ export function CampaignKitCard({
       offerLabel,
       streamKey,
     });
-    setModal({ type: "social", data });
+    setModal({
+      type: "social",
+      data,
+      campaignTitle: campaign.title,
+      imageUrl: resolvedImageUrl,
+      offerLabel,
+    });
   }
 
   function openEmail() {
@@ -166,14 +172,6 @@ export function CampaignKitCard({
                 Email Copy
               </button>
 
-              {/* Non-functional placeholder */}
-              <button
-                type="button"
-                className="flex items-center justify-center gap-1.5 rounded-xl border border-white/[0.08] bg-black/30 px-3 py-2 text-xs font-semibold text-zinc-500 transition hover:border-white/15 hover:text-zinc-400"
-              >
-                <MessageSquare size={12} />
-                SMS Copy
-              </button>
             </div>
           </div>
         </div>

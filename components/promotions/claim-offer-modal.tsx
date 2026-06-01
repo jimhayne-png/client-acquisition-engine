@@ -4,6 +4,32 @@ import { useEffect, useState, useTransition } from "react";
 import { CheckCircle2, X } from "lucide-react";
 import { submitLead } from "@/app/widget/actions";
 
+const MONTHS = [
+  { value: 1,  label: "January"   },
+  { value: 2,  label: "February"  },
+  { value: 3,  label: "March"     },
+  { value: 4,  label: "April"     },
+  { value: 5,  label: "May"       },
+  { value: 6,  label: "June"      },
+  { value: 7,  label: "July"      },
+  { value: 8,  label: "August"    },
+  { value: 9,  label: "September" },
+  { value: 10, label: "October"   },
+  { value: 11, label: "November"  },
+  { value: 12, label: "December"  },
+];
+
+const DAYS = Array.from({ length: 31 }, (_, i) => i + 1);
+
+const inputClass =
+  "w-full rounded-2xl border border-white/10 bg-white/5 px-4 py-3 text-sm text-white placeholder-zinc-600 outline-none transition focus:border-yellow-400/50 focus:ring-1 focus:ring-yellow-400/25";
+
+const selectClass =
+  "w-full rounded-2xl border border-white/10 bg-zinc-900 px-4 py-3 text-sm text-white outline-none transition focus:border-yellow-400/50 focus:ring-1 focus:ring-yellow-400/25";
+
+const labelClass =
+  "mb-1.5 block text-xs font-bold uppercase tracking-[0.15em] text-zinc-400";
+
 type ClaimOfferModalProps = {
   isOpen: boolean;
   onClose: () => void;
@@ -14,8 +40,6 @@ type ClaimOfferModalProps = {
   campaignSlug: string;
 };
 
-const CONTACT_METHODS = ["Phone", "Email", "Text"] as const;
-
 export function ClaimOfferModal({
   isOpen,
   onClose,
@@ -25,21 +49,25 @@ export function ClaimOfferModal({
   offerKey,
   campaignSlug,
 }: ClaimOfferModalProps) {
-  const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
-  const [phone, setPhone] = useState("");
-  const [contactMethod, setContactMethod] = useState<string>("Phone");
-  const [submitted, setSubmitted] = useState(false);
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [name, setName]         = useState("");
+  const [phone, setPhone]       = useState("");
+  const [email, setEmail]       = useState("");
+  const [birthdayMonth, setBirthdayMonth] = useState<string>("");
+  const [birthdayDay, setBirthdayDay]     = useState<string>("");
+  const [birthdayOptIn, setBirthdayOptIn] = useState(false);
+  const [submitted, setSubmitted]   = useState(false);
+  const [errorMsg, setErrorMsg]     = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
 
   // Reset form when modal opens
   useEffect(() => {
     if (isOpen) {
       setName("");
-      setEmail("");
       setPhone("");
-      setContactMethod("Phone");
+      setEmail("");
+      setBirthdayMonth("");
+      setBirthdayDay("");
+      setBirthdayOptIn(false);
       setSubmitted(false);
       setErrorMsg(null);
     }
@@ -63,6 +91,10 @@ export function ClaimOfferModal({
       setErrorMsg("Please enter your name.");
       return;
     }
+    if (!email.trim()) {
+      setErrorMsg("Please enter your email address.");
+      return;
+    }
     setErrorMsg(null);
 
     startTransition(async () => {
@@ -71,7 +103,9 @@ export function ClaimOfferModal({
         customerName: name,
         email,
         phone,
-        contactMethod,
+        birthdayMonth: birthdayMonth ? parseInt(birthdayMonth, 10) : null,
+        birthdayDay: birthdayDay ? parseInt(birthdayDay, 10) : null,
+        birthdayClubOptIn: birthdayOptIn,
         source,
         campaignSlug,
         offerKey,
@@ -112,13 +146,13 @@ export function ClaimOfferModal({
             </div>
 
             <h3 className="mt-5 text-2xl font-black text-white">
-              Your request has been received.
+              Your offer request has been received.
             </h3>
 
             <p className="mt-3 text-sm leading-6 text-zinc-400">
-              We&apos;ll be in touch shortly with your{" "}
+              We&apos;ll send your{" "}
               <span className="font-semibold text-yellow-300">{offerLabel}</span>{" "}
-              offer details.
+              offer details to your email.
             </p>
 
             <button
@@ -137,17 +171,21 @@ export function ClaimOfferModal({
             </p>
 
             <h3 className="mt-2 text-2xl font-black text-white">
-              Claim Your Offer
+              Get This Offer by Email
             </h3>
 
-            <div className="mt-1 rounded-xl border border-white/8 bg-white/5 px-4 py-2.5">
+            <p className="mt-1 text-sm leading-6 text-zinc-400">
+              Enter your details and we&apos;ll send this offer to you.
+            </p>
+
+            <div className="mt-3 rounded-xl border border-white/8 bg-white/5 px-4 py-2.5">
               <p className="text-sm font-semibold text-white">{offerLabel}</p>
             </div>
 
             <form onSubmit={handleSubmit} className="mt-6 space-y-4">
               {/* Name */}
               <div>
-                <label className="mb-1.5 block text-xs font-bold uppercase tracking-[0.15em] text-zinc-400">
+                <label className={labelClass}>
                   Name <span className="text-yellow-400">*</span>
                 </label>
                 <input
@@ -156,14 +194,29 @@ export function ClaimOfferModal({
                   onChange={(e) => setName(e.target.value)}
                   placeholder="Your name"
                   autoComplete="name"
-                  className="w-full rounded-2xl border border-white/10 bg-white/5 px-4 py-3 text-sm text-white placeholder-zinc-600 outline-none transition focus:border-yellow-400/50 focus:ring-1 focus:ring-yellow-400/25"
+                  className={inputClass}
+                />
+              </div>
+
+              {/* Phone */}
+              <div>
+                <label className={labelClass}>
+                  Phone Number
+                </label>
+                <input
+                  type="tel"
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  placeholder="(555) 555-5555"
+                  autoComplete="tel"
+                  className={inputClass}
                 />
               </div>
 
               {/* Email */}
               <div>
-                <label className="mb-1.5 block text-xs font-bold uppercase tracking-[0.15em] text-zinc-400">
-                  Email
+                <label className={labelClass}>
+                  Email <span className="text-yellow-400">*</span>
                 </label>
                 <input
                   type="email"
@@ -171,47 +224,58 @@ export function ClaimOfferModal({
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="your@email.com"
                   autoComplete="email"
-                  className="w-full rounded-2xl border border-white/10 bg-white/5 px-4 py-3 text-sm text-white placeholder-zinc-600 outline-none transition focus:border-yellow-400/50 focus:ring-1 focus:ring-yellow-400/25"
+                  className={inputClass}
                 />
               </div>
 
-              {/* Phone */}
+              {/* Birthday (month + day) */}
               <div>
-                <label className="mb-1.5 block text-xs font-bold uppercase tracking-[0.15em] text-zinc-400">
-                  Phone
+                <label className={labelClass}>
+                  Birthday{" "}
+                  <span className="normal-case font-normal text-zinc-600">
+                    (month &amp; day — no year)
+                  </span>
                 </label>
-                <input
-                  type="tel"
-                  value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                  placeholder="(555) 000-0000"
-                  autoComplete="tel"
-                  className="w-full rounded-2xl border border-white/10 bg-white/5 px-4 py-3 text-sm text-white placeholder-zinc-600 outline-none transition focus:border-yellow-400/50 focus:ring-1 focus:ring-yellow-400/25"
-                />
-              </div>
-
-              {/* Contact Method */}
-              <div>
-                <label className="mb-2 block text-xs font-bold uppercase tracking-[0.15em] text-zinc-400">
-                  Preferred Contact Method
-                </label>
-                <div className="flex gap-2">
-                  {CONTACT_METHODS.map((method) => (
-                    <button
-                      key={method}
-                      type="button"
-                      onClick={() => setContactMethod(method)}
-                      className={
-                        contactMethod === method
-                          ? "flex-1 rounded-full border border-yellow-400/50 bg-yellow-400/15 py-2 text-xs font-black text-yellow-300 transition"
-                          : "flex-1 rounded-full border border-white/10 bg-white/5 py-2 text-xs font-semibold text-zinc-400 transition hover:border-white/20 hover:text-white"
-                      }
-                    >
-                      {method}
-                    </button>
-                  ))}
+                <div className="grid grid-cols-2 gap-3">
+                  <select
+                    value={birthdayMonth}
+                    onChange={(e) => setBirthdayMonth(e.target.value)}
+                    className={selectClass}
+                  >
+                    <option value="">Month</option>
+                    {MONTHS.map((m) => (
+                      <option key={m.value} value={m.value}>
+                        {m.label}
+                      </option>
+                    ))}
+                  </select>
+                  <select
+                    value={birthdayDay}
+                    onChange={(e) => setBirthdayDay(e.target.value)}
+                    className={selectClass}
+                  >
+                    <option value="">Day</option>
+                    {DAYS.map((d) => (
+                      <option key={d} value={d}>
+                        {d}
+                      </option>
+                    ))}
+                  </select>
                 </div>
               </div>
+
+              {/* Birthday Club opt-in */}
+              <label className="flex cursor-pointer items-start gap-3">
+                <input
+                  type="checkbox"
+                  checked={birthdayOptIn}
+                  onChange={(e) => setBirthdayOptIn(e.target.checked)}
+                  className="mt-0.5 h-4 w-4 cursor-pointer rounded border-white/20 bg-white/5 accent-yellow-400"
+                />
+                <span className="text-xs leading-5 text-zinc-400">
+                  Add me to the Birthday Club for exclusive birthday offers
+                </span>
+              </label>
 
               {/* Error */}
               {errorMsg && (
@@ -226,7 +290,7 @@ export function ClaimOfferModal({
                 disabled={isPending}
                 className="mt-2 w-full rounded-full border border-white/15 bg-white py-3.5 text-sm font-black text-black transition hover:bg-white/90 disabled:cursor-not-allowed disabled:opacity-60"
               >
-                {isPending ? "Submitting..." : "Claim Offer"}
+                {isPending ? "Sending..." : "Email Me This Offer"}
               </button>
             </form>
           </>

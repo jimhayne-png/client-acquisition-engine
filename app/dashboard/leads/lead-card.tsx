@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { ChevronRight, Mail, MessageSquare, Phone } from "lucide-react";
+import { ChevronRight, Mail, Phone } from "lucide-react";
 import { updateLeadStatus } from "./actions";
 import type { LeadStatus } from "./actions";
 import { LeadDetailModal } from "./lead-detail-modal";
@@ -16,7 +16,7 @@ export type Lead = {
   source: string;
   offer: string;
   campaignSlug: string | null;
-  contact: "Phone" | "Email" | "Text";
+  contact: "Phone" | "Email";
   date: string;
   status: LeadStatus;
   notes: string | null;
@@ -80,11 +80,9 @@ export function sourceBadgeClass(source: string): string {
 }
 
 function ContactIcon({ method }: { method: string }) {
-  if (method === "Phone")
-    return <Phone size={11} className="shrink-0 text-zinc-500" />;
   if (method === "Email")
     return <Mail size={11} className="shrink-0 text-zinc-500" />;
-  return <MessageSquare size={11} className="shrink-0 text-zinc-500" />;
+  return <Phone size={11} className="shrink-0 text-zinc-500" />;
 }
 
 export function LeadCard({ lead }: { lead: Lead }) {
