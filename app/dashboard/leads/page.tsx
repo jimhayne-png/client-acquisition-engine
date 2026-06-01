@@ -10,8 +10,11 @@ export const dynamic = "force-dynamic";
 type DbLead = {
   id: string;
   customer_name: string | null;
+  email: string | null;
+  phone: string | null;
   source: string | null;
   offer_key: string | null;
+  campaign_slug: string | null;
   status: string | null;
   notes: string | null;
   created_at: string;
@@ -50,7 +53,7 @@ function formatLeadDate(iso: string): string {
 async function fetchLeads(): Promise<Lead[]> {
   const { data, error } = await supabaseAdmin
     .from("ncae_leads")
-    .select("id, customer_name, source, offer_key, status, notes, created_at")
+    .select("id, customer_name, email, phone, source, offer_key, campaign_slug, status, notes, created_at")
     .order("created_at", { ascending: false });
 
   if (error) {
@@ -61,13 +64,17 @@ async function fetchLeads(): Promise<Lead[]> {
   return (data as DbLead[]).map((row): Lead => ({
     id: row.id,
     name: row.customer_name ?? "Unknown",
+    email: row.email ?? null,
+    phone: row.phone ?? null,
     source: row.source ?? "Widget",
     offer: OFFER_LABELS[row.offer_key ?? ""] ?? row.offer_key ?? "—",
+    campaignSlug: row.campaign_slug ?? null,
     contact: parseContactMethod(row.notes),
     date: formatLeadDate(row.created_at),
     status: VALID_STATUSES.includes(row.status as LeadStatus)
       ? (row.status as LeadStatus)
       : "new",
+    notes: row.notes ?? null,
   }));
 }
 
