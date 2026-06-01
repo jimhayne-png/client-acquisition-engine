@@ -57,6 +57,40 @@ export async function updateStreamOfferKey({
   return { success: true, message: "Saved." };
 }
 
+// ── Early Bird usage limit ────────────────────────────────────────────────────
+
+export async function updateEarlyBirdUsageLimit({
+  businessId,
+  settingValue,
+}: {
+  businessId: string;
+  settingValue: string;
+}): Promise<{ success: boolean; message?: string }> {
+  if (!businessId) {
+    return { success: false, message: "Missing business id." };
+  }
+
+  const { error } = await supabaseAdmin
+    .from("ncae_business_campaign_settings")
+    .upsert(
+      {
+        business_id: businessId,
+        setting_key: "early_bird_usage_limit",
+        setting_value: settingValue,
+      },
+      { onConflict: "business_id,setting_key" },
+    );
+
+  if (error) {
+    console.error("[updateEarlyBirdUsageLimit] error:", error.message);
+    return { success: false, message: error.message };
+  }
+
+  revalidatePath("/dashboard/campaigns");
+  revalidatePath("/dashboard/settings");
+  return { success: true, message: "Saved." };
+}
+
 export type OfferSettingsPayload = {
   businessId: string;
   holidayOfferKey: string;

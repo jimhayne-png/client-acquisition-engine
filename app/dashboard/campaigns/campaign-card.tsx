@@ -1,9 +1,17 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { Tag } from "lucide-react";
+import { Shield, Tag } from "lucide-react";
 import { OFFER_OPTIONS } from "@/lib/promotions/offer-options";
-import { updateStreamOfferKey } from "@/app/dashboard/actions";
+import { updateStreamOfferKey, updateEarlyBirdUsageLimit } from "@/app/dashboard/actions";
+
+const EARLY_BIRD_LIMIT_OPTIONS = [
+  { key: "unlimited",        label: "Unlimited" },
+  { key: "once_per_day",     label: "Once per customer per day" },
+  { key: "once_per_week",    label: "Once per customer per week" },
+  { key: "once_per_2_weeks", label: "Once per customer every 2 weeks" },
+  { key: "once_per_month",   label: "Once per customer per month" },
+] as const;
 
 type CampaignCardProps = {
   id: string;
@@ -17,6 +25,7 @@ type CampaignCardProps = {
   priority: number | null;
   businessId: string | null;
   currentOfferKey: string;
+  currentEarlyBirdLimit?: string;
 };
 
 export function CampaignCard({
@@ -30,13 +39,19 @@ export function CampaignCard({
   priority,
   businessId,
   currentOfferKey,
+  currentEarlyBirdLimit = "unlimited",
 }: CampaignCardProps) {
+  // ── Offer modifier state ──────────────────────────────────────────────────
   const [selectedKey, setSelectedKey] = useState(currentOfferKey);
   const [isPending, startTransition] = useTransition();
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [saveStatus, setSaveStatus] = useState<"idle" | "saved" | "error">(
-    "idle",
-  );
+  const [saveStatus, setSaveStatus] = useState<"idle" | "saved" | "error">("idle");
+
+  // ── Early Bird usage limit state ──────────────────────────────────────────
+  const [selectedLimit, setSelectedLimit] = useState(currentEarlyBirdLimit);
+  const [isLimitPending, startLimitTransition] = useTransition();
+  const [limitSaveStatus, setLimitSaveStatus] = useState<"idle" | "saved" | "error">("idle");
+  const [limitErrorMessage, setLimitErrorMessage] = useState<string | null>(null);
 
   function handleSelect(offerKey: string) {
     if (!businessId || isPending || offerKey === selectedKey) return;
@@ -45,20 +60,36 @@ export function CampaignCard({
     setSaveStatus("idle");
     setErrorMessage(null);
 
-    console.log("[CampaignCard] handleSelect:", { businessId, category, offerKey });
-
     startTransition(async () => {
-      const result = await updateStreamOfferKey({
-        businessId,
-        streamKey,
-        offerKey,
-      });
+      const result = await updateStreamOfferKey({ businessId, streamKey, offerKey });
       if (result.success) {
         setSaveStatus("saved");
         setErrorMessage(null);
       } else {
         setSaveStatus("error");
-        setErrorMessage(result.message);
+        setErrorMessage(result.message ?? "Save failed.");
+      }
+    });
+  }
+
+  function handleLimitSelect(limitKey: string) {
+    if (!businessId || isLimitPending || limitKey === selectedLimit) return;
+
+    setSelectedLimit(limitKey);
+    setLimitSaveStatus("idle");
+    setLimitErrorMessage(null);
+
+    startLimitTransition(async () => {
+      const result = await updateEarlyBirdUsageLimit({
+        businessId,
+        settingValue: limitKey,
+      });
+      if (result.success) {
+        setLimitSaveStatus("saved");
+        setLimitErrorMessage(null);
+      } else {
+        setLimitSaveStatus("error");
+        setLimitErrorMessage(result.message ?? "Save failed.");
       }
     });
   }
@@ -96,11 +127,11 @@ export function CampaignCard({
 
         <p className="mt-4 text-xs text-zinc-500">{image_path}</p>
 
+        {/* ── Offer modifier ────────────────────────────────────────────── */}
         <div className="mt-6 border-t border-white/[0.08] pt-5">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <Tag size={14} className="text-[#D4AF37]" />
-
               <p className="text-xs font-bold uppercase tracking-[0.25em] text-[#D4AF37]">
                 {streamKey === "early_bird"
                   ? "Early Bird Offer Modifier"
@@ -109,15 +140,11 @@ export function CampaignCard({
             </div>
 
             {isPending && (
-              <span className="text-xs font-semibold text-zinc-500">
-                Saving...
-              </span>
+              <span className="text-xs font-semibold text-zinc-500">Saving...</span>
             )}
-
             {!isPending && saveStatus === "saved" && (
               <span className="text-xs font-bold text-[#D4AF37]">Saved</span>
             )}
-
             {!isPending && saveStatus === "error" && (
               <span
                 className="max-w-[200px] truncate text-xs font-bold text-red-400"
@@ -137,7 +164,6 @@ export function CampaignCard({
           <div className="mt-3 flex flex-wrap gap-2">
             {OFFER_OPTIONS.map((option) => {
               const isSelected = option.key === selectedKey;
-
               return (
                 <button
                   key={option.key}
@@ -156,6 +182,62 @@ export function CampaignCard({
             })}
           </div>
         </div>
+
+        {/* ── Early Bird usage limit (Early Bird stream only) ───────────── */}
+        {streamKey === "early_bird" && (
+          <div className="mt-6 border-t border-white/[0.08] pt-5">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <Shield size={14} className="text-sky-400" />
+                <p className="text-xs font-bold uppercase tracking-[0.25em] text-sky-400">
+                  Early Bird Usage Limit
+                </p>
+              </div>
+
+              {isLimitPending && (
+                <span className="text-xs font-semibold text-zinc-500">Saving...</span>
+              )}
+              {!isLimitPending && limitSaveStatus === "saved" && (
+                <span className="text-xs font-bold text-sky-400">Saved</span>
+              )}
+              {!isLimitPending && limitSaveStatus === "error" && (
+                <span
+                  className="max-w-[200px] truncate text-xs font-bold text-red-400"
+                  title={limitErrorMessage ?? "Save failed"}
+                >
+                  {limitErrorMessage ?? "Save failed"}
+                </span>
+              )}
+            </div>
+
+            {!businessId && (
+              <p className="mt-2 text-xs font-semibold text-zinc-500">
+                Usage limit: requires business_id
+              </p>
+            )}
+
+            <div className="mt-3 flex flex-wrap gap-2">
+              {EARLY_BIRD_LIMIT_OPTIONS.map((option) => {
+                const isSelected = option.key === selectedLimit;
+                return (
+                  <button
+                    key={option.key}
+                    type="button"
+                    disabled={!businessId || isLimitPending}
+                    onClick={() => handleLimitSelect(option.key)}
+                    className={
+                      isSelected
+                        ? "rounded-full border border-sky-400/40 bg-sky-400/15 px-3 py-1 text-xs font-black text-sky-300 transition disabled:cursor-not-allowed"
+                        : "rounded-full border border-white/[0.08] bg-black/40 px-3 py-1 text-xs font-semibold text-zinc-400 transition hover:border-sky-400/25 hover:text-sky-300 disabled:cursor-not-allowed disabled:opacity-40"
+                    }
+                  >
+                    {option.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );
@@ -164,10 +246,7 @@ export function CampaignCard({
 function Metric({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-2xl border border-white/5 bg-black/40 p-4">
-      <p className="text-xs font-bold uppercase tracking-wide text-zinc-500">
-        {label}
-      </p>
-
+      <p className="text-xs font-bold uppercase tracking-wide text-zinc-500">{label}</p>
       <p className="mt-2 text-sm font-bold text-zinc-200">{value}</p>
     </div>
   );

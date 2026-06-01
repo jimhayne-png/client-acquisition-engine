@@ -103,6 +103,26 @@ async function fetchOfferSettings(): Promise<Record<string, string>> {
   );
 }
 
+const EARLY_BIRD_LIMIT_LABELS: Record<string, string> = {
+  unlimited:        "Unlimited",
+  once_per_day:     "Once per customer per day",
+  once_per_week:    "Once per customer per week",
+  once_per_2_weeks: "Once per customer every 2 weeks",
+  once_per_month:   "Once per customer per month",
+};
+
+async function fetchEarlyBirdLimit(): Promise<string> {
+  const { data, error } = await supabaseAdmin
+    .from("ncae_business_campaign_settings")
+    .select("setting_value")
+    .eq("business_id", PRIMARY_BUSINESS_ID)
+    .eq("setting_key", "early_bird_usage_limit")
+    .maybeSingle();
+
+  if (error) return "unlimited";
+  return data?.setting_value ?? "unlimited";
+}
+
 async function fetchSystemStatus(): Promise<SystemStatus> {
   const [campaigns, leads, notifs] = await Promise.all([
     supabaseAdmin
@@ -125,10 +145,11 @@ async function fetchSystemStatus(): Promise<SystemStatus> {
 }
 
 export default async function SettingsPage() {
-  const [business, offerSettings, status] = await Promise.all([
+  const [business, offerSettings, status, earlyBirdLimit] = await Promise.all([
     fetchBusiness(),
     fetchOfferSettings(),
     fetchSystemStatus(),
+    fetchEarlyBirdLimit(),
   ]);
 
   function offerLabelForStream(streamKey: string): string {
@@ -313,6 +334,11 @@ export default async function SettingsPage() {
               label={label}
               offerLabel={offerLabelForStream(streamKey)}
               hasOverride={streamKey in offerSettings}
+              usageLimitLabel={
+                streamKey === "early_bird"
+                  ? (EARLY_BIRD_LIMIT_LABELS[earlyBirdLimit] ?? earlyBirdLimit)
+                  : undefined
+              }
             />
           ))}
         </div>
@@ -387,10 +413,12 @@ function OfferStreamCard({
   label,
   offerLabel,
   hasOverride,
+  usageLimitLabel,
 }: {
   label: string;
   offerLabel: string;
   hasOverride: boolean;
+  usageLimitLabel?: string;
 }) {
   return (
     <div className="rounded-2xl border border-white/[0.06] bg-black/20 p-5">
@@ -408,6 +436,15 @@ function OfferStreamCard({
           {hasOverride ? "Custom setting" : "Default"}
         </span>
       </div>
+
+      {usageLimitLabel && (
+        <div className="mt-3 flex items-center gap-1.5">
+          <div className="h-1.5 w-1.5 rounded-full bg-sky-500/60" />
+          <span className="text-xs text-zinc-600">
+            Usage limit: <span className="text-sky-400">{usageLimitLabel}</span>
+          </span>
+        </div>
+      )}
     </div>
   );
 }

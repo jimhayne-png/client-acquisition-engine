@@ -15,6 +15,124 @@ export type SubmitLeadPayload = {
   offerKey: string;
 };
 
+// ── Identity normalizers ──────────────────────────────────────────────────────
+
+function normalizeEmail(v: string): string {
+  return v.toLowerCase().trim();
+}
+
+function normalizePhone(v: string): string {
+  return v.replace(/[\s\-\(\)\+\.]/g, "");
+}
+
+// ── Campaign type detection ───────────────────────────────────────────────────
+
+type CampaignType = "holiday" | "appreciation" | "early_bird" | "evergreen";
+
+function detectCampaignType(source: string): CampaignType {
+  if (source === "Holiday Offer") return "holiday";
+  if (source === "Appreciation Offer") return "appreciation";
+  if (source === "Early Bird Offer") return "early_bird";
+  return "evergreen";
+}
+
+// ── Once-per-campaign duplicate check (holiday + appreciation) ───────────────
+
+async function isOncePerCampaignDuplicate(
+  businessId: string,
+  campaignSlug: string,
+  normEmail: string,
+  normPhone: string,
+): Promise<boolean> {
+  if (!normEmail && !normPhone) return false;
+
+  const { data } = await supabaseAdmin
+    .from("ncae_leads")
+    .select("email, phone")
+    .eq("business_id", businessId)
+    .eq("campaign_slug", campaignSlug)
+    .limit(200);
+
+  return (data ?? []).some((row) => {
+    const re = normalizeEmail(row.email ?? "");
+    const rp = normalizePhone(row.phone ?? "");
+    return (
+      (normEmail && re && re === normEmail) ||
+      (normPhone && rp && rp === normPhone)
+    );
+  });
+}
+
+// ── Early Bird limit helpers ──────────────────────────────────────────────────
+
+async function getEarlyBirdUsageLimit(businessId: string): Promise<string> {
+  const { data, error } = await supabaseAdmin
+    .from("ncae_business_campaign_settings")
+    .select("setting_value")
+    .eq("business_id", businessId)
+    .eq("setting_key", "early_bird_usage_limit")
+    .maybeSingle();
+
+  if (error) return "unlimited"; // table may not exist yet
+  return data?.setting_value ?? "unlimited";
+}
+
+function getEarlyBirdCutoff(limit: string): Date | null {
+  const now = new Date();
+  switch (limit) {
+    case "once_per_day": {
+      const d = new Date(now);
+      d.setDate(d.getDate() - 1);
+      return d;
+    }
+    case "once_per_week": {
+      const d = new Date(now);
+      d.setDate(d.getDate() - 7);
+      return d;
+    }
+    case "once_per_2_weeks": {
+      const d = new Date(now);
+      d.setDate(d.getDate() - 14);
+      return d;
+    }
+    case "once_per_month": {
+      const d = new Date(now);
+      d.setDate(d.getDate() - 30);
+      return d;
+    }
+    default:
+      return null; // unlimited → no blocking
+  }
+}
+
+async function isEarlyBirdDuplicate(
+  businessId: string,
+  normEmail: string,
+  normPhone: string,
+  cutoff: Date,
+): Promise<boolean> {
+  if (!normEmail && !normPhone) return false;
+
+  const { data } = await supabaseAdmin
+    .from("ncae_leads")
+    .select("email, phone")
+    .eq("business_id", businessId)
+    .eq("source", "Early Bird Offer")
+    .gte("created_at", cutoff.toISOString())
+    .limit(200);
+
+  return (data ?? []).some((row) => {
+    const re = normalizeEmail(row.email ?? "");
+    const rp = normalizePhone(row.phone ?? "");
+    return (
+      (normEmail && re && re === normEmail) ||
+      (normPhone && rp && rp === normPhone)
+    );
+  });
+}
+
+// ── Main action ───────────────────────────────────────────────────────────────
+
 export async function submitLead(payload: SubmitLeadPayload) {
   const {
     businessId,
@@ -31,7 +149,68 @@ export async function submitLead(payload: SubmitLeadPayload) {
     return { success: false, message: "Name is required." };
   }
 
-  // Insert lead and capture the new row's ID for the notification log
+  const normEmail = normalizeEmail(email);
+  const normPhone = normalizePhone(phone);
+  const campaignType = detectCampaignType(source);
+
+  // ── Usage-limit checks ────────────────────────────────────────────────────
+
+  if (campaignType === "holiday") {
+    const duplicate = await isOncePerCampaignDuplicate(
+      businessId,
+      campaignSlug,
+      normEmail,
+      normPhone,
+    );
+    if (duplicate) {
+      return {
+        success: false,
+        message: "You have already claimed this holiday offer.",
+      };
+    }
+  }
+
+  if (campaignType === "appreciation") {
+    const duplicate = await isOncePerCampaignDuplicate(
+      businessId,
+      campaignSlug,
+      normEmail,
+      normPhone,
+    );
+    if (duplicate) {
+      return {
+        success: false,
+        message: "You have already claimed this appreciation offer.",
+      };
+    }
+  }
+
+  if (campaignType === "early_bird") {
+    const limit = await getEarlyBirdUsageLimit(businessId);
+    const cutoff = getEarlyBirdCutoff(limit);
+
+    if (cutoff) {
+      const duplicate = await isEarlyBirdDuplicate(
+        businessId,
+        normEmail,
+        normPhone,
+        cutoff,
+      );
+      if (duplicate) {
+        return {
+          success: false,
+          message:
+            "You have already claimed this Early Bird offer for the selected period.",
+        };
+      }
+    }
+    // limit === "unlimited" → cutoff is null → no check
+  }
+
+  // evergreen → no blocking
+
+  // ── Insert lead ───────────────────────────────────────────────────────────
+
   const { data: newLead, error } = await supabaseAdmin
     .from("ncae_leads")
     .insert({
@@ -57,9 +236,9 @@ export async function submitLead(payload: SubmitLeadPayload) {
     return { success: false, message: error?.message ?? "Insert failed." };
   }
 
-  // Create notification log row (non-blocking — failure here does not fail the submission)
+  // ── Notification log (non-blocking) ──────────────────────────────────────
+
   try {
-    // Attempt to read business contact email; column may not yet exist — graceful fallback
     const { data: bizData } = await supabaseAdmin
       .from("businesses")
       .select("email")

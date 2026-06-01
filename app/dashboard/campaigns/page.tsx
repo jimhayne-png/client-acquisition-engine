@@ -76,6 +76,18 @@ async function getOfferSettings(businessId: string): Promise<StreamOfferRow[]> {
   return data;
 }
 
+async function getEarlyBirdLimit(businessId: string): Promise<string> {
+  const { data, error } = await supabaseAdmin
+    .from("ncae_business_campaign_settings")
+    .select("setting_value")
+    .eq("business_id", businessId)
+    .eq("setting_key", "early_bird_usage_limit")
+    .maybeSingle();
+
+  if (error) return "unlimited"; // table may not exist yet
+  return data?.setting_value ?? "unlimited";
+}
+
 async function getActiveEarlyBirdCampaign(): Promise<Campaign | null> {
   const { data, error } = await supabaseAdmin
     .from("ncae_campaigns")
@@ -102,9 +114,10 @@ export default async function CampaignsPage() {
   const { data, error } = campaignResult;
   const campaigns = (data ?? []) as Campaign[];
 
-  const offerSettings: StreamOfferRow[] = businessId
-    ? await getOfferSettings(businessId)
-    : [];
+  const [offerSettings, earlyBirdLimit]: [StreamOfferRow[], string] =
+    businessId
+      ? await Promise.all([getOfferSettings(businessId), getEarlyBirdLimit(businessId)])
+      : [[], "unlimited"];
 
   const holidayCount = campaigns.filter((c) => c.category === "holiday").length;
   const evergreenCount = campaigns.filter((c) => c.category === "evergreen").length;
@@ -237,6 +250,7 @@ export default async function CampaignsPage() {
               earlyBirdCampaign.category,
               earlyBirdCampaign.slug,
             )}
+            currentEarlyBirdLimit={earlyBirdLimit}
           />
         )}
 
