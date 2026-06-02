@@ -82,7 +82,13 @@ export function CampaignKitCard({
       offerLabel,
       streamKey,
     });
-    setModal({ type: "email", data });
+    setModal({
+      type: "email",
+      data,
+      campaignTitle: campaign.title,
+      imageUrl: resolvedImageUrl,
+      offerLabel,
+    });
   }
 
   return (

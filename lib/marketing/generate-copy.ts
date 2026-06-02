@@ -14,7 +14,7 @@ export type SocialPost = {
 
 export type EmailCopy = {
   subject: string;
-  headline: string;
+  previewText: string;
   body: string;
   cta: string;
 };
@@ -77,44 +77,95 @@ export function generateSocialPost({ title, offerLabel, category, streamKey }: C
 
 // ── Email Copy ────────────────────────────────────────────────────────────────
 
-export function generateEmailCopy({ category, offerLabel, streamKey }: CopyInput): EmailCopy {
+export function generateEmailCopy({ title, category, offerLabel, streamKey }: CopyInput): EmailCopy {
   const key = effectiveKey(category, streamKey);
 
-  const templates: Record<string, EmailCopy> = {
-    holiday: {
-      subject: `Your holiday promotion is here — ${offerLabel}`,
-      headline: `Holiday Savings — ${offerLabel}`,
-      body: `We're featuring a limited-time holiday promotion and wanted to make sure you heard about it. To claim ${offerLabel}, simply mention this email when you contact us. This offer is available for a limited time and cannot be combined with other promotions.`,
-      cta: `Contact us today to claim this offer before it expires.`,
-    },
-    evergreen: {
-      subject: `A featured promotion is waiting for you — ${offerLabel}`,
-      headline: `Your Featured Offer — ${offerLabel}`,
-      body: `We're pleased to offer ${offerLabel} as a featured promotion for our valued customers. To take advantage, simply mention this email when you get in touch with us. This promotion is available for a limited time.`,
-      cta: `Reach out today and mention this offer to claim your savings.`,
-    },
-    appreciation: {
-      subject: `A special thank-you offer just for you — ${offerLabel}`,
-      headline: `We Appreciate You — ${offerLabel}`,
-      body: `As a thank-you to the customers who continue to support us, we're extending a special offer of ${offerLabel}. To claim this promotion, simply mention it when you contact us. We look forward to hearing from you.`,
-      cta: `Contact us and mention this offer to claim your savings.`,
-    },
-    early_bird: {
-      subject: `Reserve early and save — ${offerLabel}`,
-      headline: `Early Access Savings — ${offerLabel}`,
-      body: `Act now and take advantage of our early access promotion — ${offerLabel}. This limited-time offer rewards those who reach out first. Mention this email when you contact us to lock in your savings.`,
-      cta: `Contact us today to secure your early access offer.`,
-    },
+  const subjects: Record<string, string> = {
+    holiday:     `A Special Holiday Offer Just For You`,
+    evergreen:   `A Featured Promotion Is Available For You`,
+    appreciation: `Your Appreciation Offer Is Here`,
+    early_bird:  `Early Access Savings — Act Now`,
   };
 
-  return (
-    templates[key] ?? {
-      subject: `A featured promotion is available — ${offerLabel}`,
-      headline: `Featured Promotion — ${offerLabel}`,
-      body: `We're running a limited-time promotion offering ${offerLabel}. Mention this email when you contact us to claim your savings. Valid for a limited time only.`,
-      cta: `Contact us today to claim this offer.`,
-    }
-  );
+  const previewTexts: Record<string, string> = {
+    holiday:     `A seasonal offer just for you — available while it lasts.`,
+    evergreen:   `A featured promotion is waiting for you — limited time only.`,
+    appreciation: `A special thank-you offer from our team — available now.`,
+    early_bird:  `Your early access offer is ready — act before it expires.`,
+  };
+
+  const bodies: Record<string, string> = {
+    holiday: `Hi there,
+
+The holiday season is a great time to connect, and we wanted to reach out with something special just for you.
+
+We're currently featuring a limited-time holiday offer: ${offerLabel}. To redeem this promotion, simply mention this email when you contact us. No complicated process — just reach out and we'll take care of you.
+
+This offer is available while it lasts. We'd encourage you to connect with us soon before it expires.
+
+Wishing you and yours a wonderful season. We look forward to hearing from you.
+
+Warm regards,
+[Your Business Name]`,
+
+    evergreen: `Hi there,
+
+We have something we think you'll appreciate, and we wanted to make sure you heard about it directly from us.
+
+We're currently featuring: ${offerLabel}. This is a limited-time promotion available to our customers. To claim it, simply mention this email when you get in touch — we'll do the rest.
+
+We're always looking for ways to offer value to the people who support us, and this is one of them. No hoops to jump through, no fine print to worry about.
+
+We hope to hear from you soon.
+
+Best regards,
+[Your Business Name]`,
+
+    appreciation: `Hi there,
+
+We wanted to take a moment to reach out and say thank you.
+
+Your continued support means the world to us, and we'd like to show our appreciation with a special offer: ${offerLabel}. Consider this our way of giving back to the customers who make what we do possible.
+
+To claim this thank-you offer, simply mention this email when you contact us. That's all it takes.
+
+We genuinely value your support and look forward to connecting with you soon.
+
+With gratitude,
+[Your Business Name]`,
+
+    early_bird: `Hi there,
+
+If you've been considering reaching out to us, we have a great reason to act now.
+
+We're offering early access savings — ${offerLabel} — to customers who contact us first. This is a limited promotion, and once the spots are filled, this rate will no longer be available.
+
+To lock in your early access savings, mention this email when you reach out. It's straightforward, and there's no commitment required to get started.
+
+We'd love to hear from you before this window closes.
+
+Best regards,
+[Your Business Name]`,
+  };
+
+  const ctas: Record<string, string> = {
+    holiday:     `Contact us and mention this email to claim your holiday offer.`,
+    evergreen:   `Reach out and mention this email to claim your offer.`,
+    appreciation: `Contact us and mention this email to claim your thank-you offer.`,
+    early_bird:  `Reach out now and mention this email to lock in your early access savings.`,
+  };
+
+  const fallbackSubject    = `A Featured Promotion Is Available For You`;
+  const fallbackPreview    = `A limited-time offer is waiting for you — available now.`;
+  const fallbackBody       = `Hi there,\n\nWe have a featured promotion available right now that we wanted to share with you.\n\n${offerLabel} is available for a limited time. To claim this offer, simply mention this email when you contact us.\n\nWe hope to hear from you soon.\n\nBest regards,\n[Your Business Name]`;
+  const fallbackCta        = `Contact us and mention this email to claim your offer.`;
+
+  return {
+    subject:     subjects[key]     ?? fallbackSubject,
+    previewText: previewTexts[key] ?? fallbackPreview,
+    body:        bodies[key]       ?? fallbackBody,
+    cta:         ctas[key]         ?? fallbackCta,
+  };
 }
 
 // ── Banner Copy ───────────────────────────────────────────────────────────────

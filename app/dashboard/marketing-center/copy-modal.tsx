@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Check, Copy, Info, Lightbulb, X } from "lucide-react";
+import { Check, Copy, Info, Lightbulb, Mail, X } from "lucide-react";
 import type { EmailCopy, SocialPost } from "@/lib/marketing/generate-copy";
 
 export type ModalState =
@@ -12,13 +12,21 @@ export type ModalState =
       imageUrl: string;
       offerLabel: string;
     }
-  | { type: "email"; data: EmailCopy };
+  | {
+      type: "email";
+      data: EmailCopy;
+      campaignTitle: string;
+      imageUrl: string;
+      offerLabel: string;
+    };
 
 type Props = {
   category: string;
   state: ModalState;
   onClose: () => void;
 };
+
+// ── Helpers ───────────────────────────────────────────────────────────────────
 
 function categoryLabel(category: string): string {
   switch (category) {
@@ -50,6 +58,8 @@ function inlineCopyBtnClass(copied: boolean): string {
     : "flex shrink-0 items-center gap-1.5 rounded-xl border border-[#D4AF37]/25 bg-[#D4AF37]/10 px-2.5 py-1 text-xs font-bold text-[#D4AF37]/80 transition hover:border-[#D4AF37]/40 hover:text-[#D4AF37]";
 }
 
+// ── Main modal ────────────────────────────────────────────────────────────────
+
 export function CopyModal({ category, state, onClose }: Props) {
   const [copiedField, setCopiedField] = useState<string | null>(null);
 
@@ -76,9 +86,7 @@ export function CopyModal({ category, state, onClose }: Props) {
     return copiedField === fieldId;
   }
 
-  const modalTypeLabel = state.type === "social" ? "Social Post" : "Email Copy";
-  const modalWidth =
-    state.type === "social" ? "sm:max-w-xl" : "sm:max-w-lg";
+  const modalTypeLabel = state.type === "social" ? "Social Post" : "Promotional Email";
 
   return (
     <div
@@ -86,14 +94,14 @@ export function CopyModal({ category, state, onClose }: Props) {
       onClick={onClose}
     >
       <div
-        className={`max-h-[92vh] w-full overflow-y-auto rounded-t-3xl border border-white/10 bg-zinc-950 sm:mx-auto sm:rounded-3xl ${modalWidth}`}
+        className="max-h-[92vh] w-full overflow-y-auto rounded-t-3xl border border-white/10 bg-zinc-950 sm:mx-auto sm:max-w-xl sm:rounded-3xl"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
         <div className="sticky top-0 z-10 flex items-center justify-between gap-4 rounded-t-3xl border-b border-white/[0.06] bg-zinc-950/95 px-6 py-5 backdrop-blur-sm">
           <div>
             <p className="text-xs font-bold uppercase tracking-[0.25em] text-zinc-500">
-              Ready-to-Post Copy
+              Ready-to-Use Copy
             </p>
             <h2 className="mt-0.5 text-lg font-black text-white">{modalTypeLabel}</h2>
           </div>
@@ -123,26 +131,11 @@ export function CopyModal({ category, state, onClose }: Props) {
             <div className="space-y-5">
 
               {/* Campaign preview */}
-              <div className="flex items-center gap-4 rounded-2xl border border-white/[0.06] bg-black/30 p-4">
-                <div className="aspect-square h-[60px] w-[60px] shrink-0 overflow-hidden rounded-xl bg-zinc-800">
-                  <img
-                    src={state.imageUrl}
-                    alt={state.campaignTitle}
-                    className="h-full w-full object-cover"
-                  />
-                </div>
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-black text-white">
-                    {state.campaignTitle}
-                  </p>
-                  <p className="mt-0.5 text-xs text-zinc-500">
-                    Offer:{" "}
-                    <span className="font-semibold text-[#D4AF37]">
-                      {state.offerLabel}
-                    </span>
-                  </p>
-                </div>
-              </div>
+              <CampaignPreview
+                imageUrl={state.imageUrl}
+                title={state.campaignTitle}
+                offerLabel={state.offerLabel}
+              />
 
               {/* Visual guidance */}
               <div className="flex items-start gap-3 rounded-2xl border border-sky-500/20 bg-sky-500/[0.06] px-4 py-3">
@@ -162,7 +155,6 @@ export function CopyModal({ category, state, onClose }: Props) {
                 fieldId="instagram"
                 isCopied={isCopied("instagram")}
                 onCopy={() => copy(state.data.instagramCaption, "instagram")}
-                inlineCopyBtnClass={inlineCopyBtnClass}
               />
 
               {/* Facebook post */}
@@ -173,7 +165,6 @@ export function CopyModal({ category, state, onClose }: Props) {
                 fieldId="facebook"
                 isCopied={isCopied("facebook")}
                 onCopy={() => copy(state.data.facebookCaption, "facebook")}
-                inlineCopyBtnClass={inlineCopyBtnClass}
               />
 
               {/* Hashtags */}
@@ -224,9 +215,31 @@ export function CopyModal({ category, state, onClose }: Props) {
             </div>
           )}
 
-          {/* ── Email Copy ──────────────────────────────────────────────── */}
+          {/* ── Promotional Email ────────────────────────────────────────── */}
           {state.type === "email" && (
             <div className="space-y-5">
+
+              {/* Campaign preview */}
+              <CampaignPreview
+                imageUrl={state.imageUrl}
+                title={state.campaignTitle}
+                offerLabel={state.offerLabel}
+              />
+
+              {/* Visual guidance */}
+              <div className="flex items-start gap-3 rounded-2xl border border-sky-500/20 bg-sky-500/[0.06] px-4 py-3">
+                <Mail size={13} className="mt-0.5 shrink-0 text-sky-400" />
+                <p className="text-xs leading-5 text-sky-300/80">
+                  Use the campaign image above as the email banner visual at the
+                  top of your email. Paste each section below into your email
+                  platform.
+                </p>
+              </div>
+
+              {/* Subject & Preview divider */}
+              <SectionDivider label="Subject & Preview" />
+
+              {/* Subject line */}
               <CopyField
                 label="Subject Line"
                 value={state.data.subject}
@@ -234,53 +247,126 @@ export function CopyModal({ category, state, onClose }: Props) {
                 isCopied={isCopied("subject")}
                 onCopy={() => copy(state.data.subject, "subject")}
               />
+
+              {/* Preview text */}
               <CopyField
-                label="Headline"
-                value={state.data.headline}
-                fieldId="headline"
-                isCopied={isCopied("headline")}
-                onCopy={() => copy(state.data.headline, "headline")}
+                label="Preview Text"
+                value={state.data.previewText}
+                fieldId="preview"
+                isCopied={isCopied("preview")}
+                onCopy={() => copy(state.data.previewText, "preview")}
               />
+
+              {/* Email body divider */}
+              <SectionDivider label="Email Body" />
+
+              {/* Full email body */}
               <CopyField
-                label="Body"
+                label="Promotional Email Copy"
                 value={state.data.body}
                 fieldId="body"
                 multiline
+                copyLabel="Copy Email Copy"
                 isCopied={isCopied("body")}
                 onCopy={() => copy(state.data.body, "body")}
               />
+
+              {/* CTA divider */}
+              <SectionDivider label="Call to Action" />
+
+              {/* CTA suggestion */}
               <CopyField
-                label="Call to Action"
+                label="CTA Suggestion"
                 value={state.data.cta}
                 fieldId="cta"
                 isCopied={isCopied("cta")}
                 onCopy={() => copy(state.data.cta, "cta")}
               />
 
+              {/* Tip */}
+              <div className="flex items-start gap-3 rounded-2xl border border-[#D4AF37]/15 bg-[#D4AF37]/[0.05] px-4 py-3">
+                <Lightbulb size={13} className="mt-0.5 shrink-0 text-[#D4AF37]/70" />
+                <div>
+                  <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#D4AF37]/70">
+                    Usage Tip
+                  </p>
+                  <p className="mt-1 text-xs leading-5 text-zinc-400">
+                    Replace{" "}
+                    <span className="font-mono text-zinc-300">[Your Business Name]</span>{" "}
+                    with your actual business name before sending. Personalize
+                    the greeting if your email platform supports it.
+                  </p>
+                </div>
+              </div>
+
+              {/* Copy full email */}
               <div className="border-t border-white/[0.06] pt-5">
                 <button
                   type="button"
                   onClick={() => {
-                    const all = [
+                    const full = [
                       `Subject: ${state.data.subject}`,
-                      `Headline: ${state.data.headline}`,
-                      "",
+                      `Preview: ${state.data.previewText}`,
+                      ``,
+                      `--- Email Body ---`,
                       state.data.body,
-                      "",
+                      ``,
+                      `--- Call to Action ---`,
                       state.data.cta,
                     ].join("\n");
-                    copy(all, "all");
+                    copy(full, "all");
                   }}
                   className={copyBtnClass(isCopied("all"))}
                 >
                   {isCopied("all") ? <Check size={12} /> : <Copy size={12} />}
-                  {isCopied("all") ? "Copied All Fields" : "Copy All Fields"}
+                  {isCopied("all") ? "Copied to Clipboard" : "Copy Full Email"}
                 </button>
               </div>
             </div>
           )}
         </div>
       </div>
+    </div>
+  );
+}
+
+// ── Campaign preview strip ────────────────────────────────────────────────────
+
+function CampaignPreview({
+  imageUrl,
+  title,
+  offerLabel,
+}: {
+  imageUrl: string;
+  title: string;
+  offerLabel: string;
+}) {
+  return (
+    <div className="flex items-center gap-4 rounded-2xl border border-white/[0.06] bg-black/30 p-4">
+      <div className="aspect-square h-[60px] w-[60px] shrink-0 overflow-hidden rounded-xl bg-zinc-800">
+        <img src={imageUrl} alt={title} className="h-full w-full object-cover" />
+      </div>
+      <div className="min-w-0">
+        <p className="truncate text-sm font-black text-white">{title}</p>
+        <p className="mt-0.5 text-xs text-zinc-500">
+          Offer:{" "}
+          <span className="font-semibold text-[#D4AF37]">{offerLabel}</span>
+        </p>
+      </div>
+    </div>
+  );
+}
+
+// ── Section divider ───────────────────────────────────────────────────────────
+
+function SectionDivider({ label }: { label: string }) {
+  return (
+    <div className="flex items-center gap-3">
+      <div className="h-px flex-1 bg-white/[0.06]" />
+      <p className="text-xs font-bold uppercase tracking-[0.2em] text-zinc-600">
+        {label}
+      </p>
+      <div className="h-px flex-1 bg-white/[0.06]" />
     </div>
   );
 }
@@ -294,7 +380,6 @@ function PlatformSection({
   fieldId,
   isCopied,
   onCopy,
-  inlineCopyBtnClass,
 }: {
   platform: "instagram" | "facebook";
   label: string;
@@ -302,11 +387,10 @@ function PlatformSection({
   fieldId: string;
   isCopied: boolean;
   onCopy: () => void;
-  inlineCopyBtnClass: (copied: boolean) => string;
 }) {
   const isInstagram = platform === "instagram";
-  const dotClass   = isInstagram ? "bg-violet-400" : "bg-blue-400";
-  const labelClass = isInstagram
+  const dotClass    = isInstagram ? "bg-violet-400" : "bg-blue-400";
+  const labelClass  = isInstagram
     ? "text-xs font-bold uppercase tracking-[0.18em] text-violet-400"
     : "text-xs font-bold uppercase tracking-[0.18em] text-blue-400";
 
@@ -343,6 +427,7 @@ function CopyField({
   value,
   fieldId,
   multiline = false,
+  copyLabel,
   isCopied,
   onCopy,
 }: {
@@ -350,6 +435,7 @@ function CopyField({
   value: string;
   fieldId: string;
   multiline?: boolean;
+  copyLabel?: string;
   isCopied: boolean;
   onCopy: () => void;
 }) {
@@ -369,7 +455,7 @@ function CopyField({
           }`}
         >
           {isCopied ? <Check size={10} /> : <Copy size={10} />}
-          {isCopied ? "Copied" : "Copy"}
+          {isCopied ? "Copied" : (copyLabel ?? "Copy")}
         </button>
       </div>
 
