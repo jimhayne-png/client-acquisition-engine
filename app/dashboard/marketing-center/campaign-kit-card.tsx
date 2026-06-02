@@ -59,6 +59,16 @@ export function CampaignKitCard({
 }: Props) {
   const [modal, setModal] = useState<ModalState | null>(null);
 
+  function openAsset() {
+    setModal({
+      type: "asset",
+      campaignTitle: campaign.title,
+      imageUrl: resolvedImageUrl,
+      offerLabel,
+      imagePath: campaign.image_path,
+    });
+  }
+
   function openSocial() {
     const data = generateSocialPost({
       title: campaign.title,
@@ -149,10 +159,11 @@ export function CampaignKitCard({
               Quick Actions
             </p>
             <div className="grid grid-cols-2 gap-2">
-              {/* Non-functional placeholders */}
+              {/* Functional: Download Asset */}
               <button
                 type="button"
-                className="flex items-center justify-center gap-1.5 rounded-xl border border-white/[0.08] bg-black/30 px-3 py-2 text-xs font-semibold text-zinc-500 transition hover:border-white/15 hover:text-zinc-400"
+                onClick={openAsset}
+                className="flex items-center justify-center gap-1.5 rounded-xl border border-[#D4AF37]/25 bg-[#D4AF37]/10 px-3 py-2 text-xs font-bold text-[#D4AF37]/80 transition hover:border-[#D4AF37]/45 hover:bg-[#D4AF37]/15 hover:text-[#D4AF37]"
               >
                 <Download size={12} />
                 Download Asset
