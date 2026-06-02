@@ -94,6 +94,11 @@ export function CopyModal({ category, state, onClose }: Props) {
   const [downloadState, setDownloadState] =
     useState<"idle" | "loading" | "done">("idle");
 
+  const filename =
+    state.type === "asset"
+      ? toFilename(state.campaignTitle, state.imagePath)
+      : "";
+
   useEffect(() => {
     if (copiedField === null) return;
     const t = setTimeout(() => setCopiedField(null), 1500);
@@ -117,15 +122,15 @@ export function CopyModal({ category, state, onClose }: Props) {
     return copiedField === fieldId;
   }
 
-  async function handleDownload(imageUrl: string, filename: string) {
+  async function handleDownload(imageUrl: string, fname: string) {
     setDownloadState("loading");
     try {
-      const res   = await fetch(imageUrl);
-      const blob  = await res.blob();
+      const res    = await fetch(imageUrl);
+      const blob   = await res.blob();
       const objUrl = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = objUrl;
-      a.download = filename;
+      a.download = fname;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
@@ -186,117 +191,112 @@ export function CopyModal({ category, state, onClose }: Props) {
         <div className="px-6 pb-8 pt-6">
 
           {/* ── Download Asset ───────────────────────────────────────────── */}
-          {state.type === "asset" && (() => {
-            const filename = toFilename(state.campaignTitle, state.imagePath);
-            return (
-              <div className="space-y-5">
+          {state.type === "asset" && (
+            <div className="space-y-5">
 
-                {/* Large image preview */}
-                <div className="overflow-hidden rounded-2xl border border-white/[0.06] bg-zinc-900">
-                  <div className="aspect-[4/3] w-full">
-                    <img
-                      src={state.imageUrl}
-                      alt={state.campaignTitle}
-                      className="h-full w-full object-cover"
-                    />
-                  </div>
-                </div>
-
-                {/* Title + offer below image */}
-                <div>
-                  <h3 className="text-lg font-black leading-tight text-white">
-                    {state.campaignTitle}
-                  </h3>
-                  <p className="mt-1 text-sm text-zinc-500">
-                    Offer:{" "}
-                    <span className="font-semibold text-[#D4AF37]">
-                      {state.offerLabel}
-                    </span>
-                  </p>
-                </div>
-
-                {/* --- Image File --- */}
-                <SectionDivider label="Image File" />
-
-                {/* Image URL */}
-                <CopyField
-                  label="Image URL"
-                  value={state.imageUrl}
-                  fieldId="imageUrl"
-                  copyLabel="Copy URL"
-                  isCopied={isCopied("imageUrl")}
-                  onCopy={() => copy(state.imageUrl, "imageUrl")}
-                />
-
-                {/* Suggested filename */}
-                <CopyField
-                  label="Suggested File Name"
-                  value={filename}
-                  fieldId="filename"
-                  copyLabel="Copy Name"
-                  isCopied={isCopied("filename")}
-                  onCopy={() => copy(filename, "filename")}
-                />
-
-                {/* Download button */}
-                <button
-                  type="button"
-                  disabled={downloadState === "loading"}
-                  onClick={() => handleDownload(state.imageUrl, filename)}
-                  className={`flex w-full items-center justify-center gap-2 rounded-2xl border px-4 py-3.5 text-sm font-black transition disabled:cursor-not-allowed disabled:opacity-60 ${
-                    downloadState === "done"
-                      ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-400"
-                      : "border-[#D4AF37]/30 bg-[#D4AF37]/10 text-[#D4AF37] hover:border-[#D4AF37]/50 hover:bg-[#D4AF37]/15"
-                  }`}
-                >
-                  {downloadState === "loading" ? (
-                    <>
-                      <Download size={15} className="animate-bounce" />
-                      Downloading…
-                    </>
-                  ) : downloadState === "done" ? (
-                    <>
-                      <Check size={15} />
-                      Downloaded
-                    </>
-                  ) : (
-                    <>
-                      <Download size={15} />
-                      Download Image
-                    </>
-                  )}
-                </button>
-
-                {/* --- Usage Guidance --- */}
-                <SectionDivider label="Usage Guidance" />
-
-                <div className="space-y-3">
-                  {[
-                    "Use this image on your website special offer card.",
-                    "Use this image with your Social Post captions on Instagram and Facebook.",
-                    "Use this image as the email banner visual at the top of your promotional email.",
-                  ].map((tip) => (
-                    <div key={tip} className="flex items-start gap-3">
-                      <div className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[#D4AF37]/50" />
-                      <p className="text-sm leading-6 text-zinc-400">{tip}</p>
-                    </div>
-                  ))}
-                </div>
-
-                {/* Tip box */}
-                <div className="flex items-start gap-3 rounded-2xl border border-[#D4AF37]/15 bg-[#D4AF37]/[0.05] px-4 py-3">
-                  <Lightbulb
-                    size={13}
-                    className="mt-0.5 shrink-0 text-[#D4AF37]/70"
+              {/* Large image preview */}
+              <div className="overflow-hidden rounded-2xl border border-white/[0.06] bg-zinc-900">
+                <div className="aspect-[4/3] w-full">
+                  <img
+                    src={state.imageUrl}
+                    alt={state.campaignTitle}
+                    className="h-full w-full object-cover"
                   />
-                  <p className="text-xs leading-5 text-zinc-400">
-                    This image is already optimized for use across web, social,
-                    and email. No additional editing is required before posting.
-                  </p>
                 </div>
               </div>
-            );
-          })()}
+
+              {/* Title + offer below image */}
+              <div>
+                <h3 className="text-lg font-black leading-tight text-white">
+                  {state.campaignTitle}
+                </h3>
+                <p className="mt-1 text-sm text-zinc-500">
+                  Offer:{" "}
+                  <span className="font-semibold text-[#D4AF37]">
+                    {state.offerLabel}
+                  </span>
+                </p>
+              </div>
+
+              {/* --- Image File --- */}
+              <SectionDivider label="Image File" />
+
+              {/* Image URL */}
+              <CopyField
+                label="Image URL"
+                value={state.imageUrl}
+                copyLabel="Copy URL"
+                isCopied={isCopied("imageUrl")}
+                onCopy={() => copy(state.imageUrl, "imageUrl")}
+              />
+
+              {/* Suggested filename */}
+              <CopyField
+                label="Suggested File Name"
+                value={filename}
+                copyLabel="Copy Name"
+                isCopied={isCopied("filename")}
+                onCopy={() => copy(filename, "filename")}
+              />
+
+              {/* Download button */}
+              <button
+                type="button"
+                disabled={downloadState === "loading"}
+                onClick={() => handleDownload(state.imageUrl, filename)}
+                className={`flex w-full items-center justify-center gap-2 rounded-2xl border px-4 py-3.5 text-sm font-black transition disabled:cursor-not-allowed disabled:opacity-60 ${
+                  downloadState === "done"
+                    ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-400"
+                    : "border-[#D4AF37]/30 bg-[#D4AF37]/10 text-[#D4AF37] hover:border-[#D4AF37]/50 hover:bg-[#D4AF37]/15"
+                }`}
+              >
+                {downloadState === "loading" ? (
+                  <>
+                    <Download size={15} className="animate-bounce" />
+                    Downloading…
+                  </>
+                ) : downloadState === "done" ? (
+                  <>
+                    <Check size={15} />
+                    Downloaded
+                  </>
+                ) : (
+                  <>
+                    <Download size={15} />
+                    Download Image
+                  </>
+                )}
+              </button>
+
+              {/* --- Usage Guidance --- */}
+              <SectionDivider label="Usage Guidance" />
+
+              <div className="space-y-3">
+                {[
+                  "Use this image on your website special offer card.",
+                  "Use this image with your Social Post captions on Instagram and Facebook.",
+                  "Use this image as the email banner visual at the top of your promotional email.",
+                ].map((tip) => (
+                  <div key={tip} className="flex items-start gap-3">
+                    <div className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[#D4AF37]/50" />
+                    <p className="text-sm leading-6 text-zinc-400">{tip}</p>
+                  </div>
+                ))}
+              </div>
+
+              {/* Tip box */}
+              <div className="flex items-start gap-3 rounded-2xl border border-[#D4AF37]/15 bg-[#D4AF37]/[0.05] px-4 py-3">
+                <Lightbulb
+                  size={13}
+                  className="mt-0.5 shrink-0 text-[#D4AF37]/70"
+                />
+                <p className="text-xs leading-5 text-zinc-400">
+                  This image is already optimized for use across web, social,
+                  and email. No additional editing is required before posting.
+                </p>
+              </div>
+            </div>
+          )}
 
           {/* ── Social Post ─────────────────────────────────────────────── */}
           {state.type === "social" && (
@@ -321,7 +321,6 @@ export function CopyModal({ category, state, onClose }: Props) {
                 platform="instagram"
                 label="Instagram Caption"
                 value={state.data.instagramCaption}
-                fieldId="instagram"
                 isCopied={isCopied("instagram")}
                 onCopy={() => copy(state.data.instagramCaption, "instagram")}
               />
@@ -330,7 +329,6 @@ export function CopyModal({ category, state, onClose }: Props) {
                 platform="facebook"
                 label="Facebook Post"
                 value={state.data.facebookCaption}
-                fieldId="facebook"
                 isCopied={isCopied("facebook")}
                 onCopy={() => copy(state.data.facebookCaption, "facebook")}
               />
@@ -338,7 +336,6 @@ export function CopyModal({ category, state, onClose }: Props) {
               <CopyField
                 label="Suggested Hashtags"
                 value={state.data.hashtags}
-                fieldId="hashtags"
                 isCopied={isCopied("hashtags")}
                 onCopy={() => copy(state.data.hashtags, "hashtags")}
               />
@@ -407,7 +404,6 @@ export function CopyModal({ category, state, onClose }: Props) {
               <CopyField
                 label="Subject Line"
                 value={state.data.subject}
-                fieldId="subject"
                 isCopied={isCopied("subject")}
                 onCopy={() => copy(state.data.subject, "subject")}
               />
@@ -415,7 +411,6 @@ export function CopyModal({ category, state, onClose }: Props) {
               <CopyField
                 label="Preview Text"
                 value={state.data.previewText}
-                fieldId="preview"
                 isCopied={isCopied("preview")}
                 onCopy={() => copy(state.data.previewText, "preview")}
               />
@@ -425,7 +420,6 @@ export function CopyModal({ category, state, onClose }: Props) {
               <CopyField
                 label="Promotional Email Copy"
                 value={state.data.body}
-                fieldId="body"
                 multiline
                 copyLabel="Copy Email Copy"
                 isCopied={isCopied("body")}
@@ -437,7 +431,6 @@ export function CopyModal({ category, state, onClose }: Props) {
               <CopyField
                 label="CTA Suggestion"
                 value={state.data.cta}
-                fieldId="cta"
                 isCopied={isCopied("cta")}
                 onCopy={() => copy(state.data.cta, "cta")}
               />
@@ -535,14 +528,12 @@ function PlatformSection({
   platform,
   label,
   value,
-  fieldId,
   isCopied,
   onCopy,
 }: {
   platform: "instagram" | "facebook";
   label: string;
   value: string;
-  fieldId: string;
   isCopied: boolean;
   onCopy: () => void;
 }) {
@@ -581,7 +572,6 @@ function PlatformSection({
 function CopyField({
   label,
   value,
-  fieldId,
   multiline = false,
   copyLabel,
   isCopied,
@@ -589,7 +579,6 @@ function CopyField({
 }: {
   label: string;
   value: string;
-  fieldId: string;
   multiline?: boolean;
   copyLabel?: string;
   isCopied: boolean;

@@ -51,6 +51,13 @@ function categoryAccentClass(category: string): string {
   }
 }
 
+function formatTag(value: string): string {
+  return value.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+}
+
+const ACTION_BTN =
+  "flex items-center justify-center gap-1.5 rounded-xl border border-[#D4AF37]/25 bg-[#D4AF37]/10 px-3 py-2 text-xs font-bold text-[#D4AF37]/80 transition hover:border-[#D4AF37]/45 hover:bg-[#D4AF37]/15 hover:text-[#D4AF37]";
+
 export function CampaignKitCard({
   campaign,
   offerLabel,
@@ -136,59 +143,41 @@ export function CampaignKitCard({
           </p>
 
           {/* Style + type tags */}
-          <div className="mt-3 flex flex-wrap gap-2">
-            {campaign.style && (
-              <span className="rounded-full border border-white/[0.08] bg-black/30 px-2.5 py-0.5 text-xs text-zinc-500">
-                {campaign.style}
-              </span>
-            )}
-            {campaign.campaign_type && (
-              <span className="rounded-full border border-white/[0.08] bg-black/30 px-2.5 py-0.5 text-xs text-zinc-500">
-                {campaign.campaign_type}
-              </span>
-            )}
-          </div>
-
-          <p className="mt-2 truncate font-mono text-xs text-zinc-700">
-            {campaign.image_path}
-          </p>
+          {(campaign.style || campaign.campaign_type) && (
+            <div className="mt-3 flex flex-wrap gap-2">
+              {campaign.style && (
+                <span className="rounded-full border border-white/[0.08] bg-black/30 px-2.5 py-0.5 text-xs text-zinc-500">
+                  {formatTag(campaign.style)}
+                </span>
+              )}
+              {campaign.campaign_type && (
+                <span className="rounded-full border border-white/[0.08] bg-black/30 px-2.5 py-0.5 text-xs text-zinc-500">
+                  {formatTag(campaign.campaign_type)}
+                </span>
+              )}
+            </div>
+          )}
 
           {/* Quick actions */}
           <div className="mt-4 border-t border-white/[0.05] pt-4">
             <p className="mb-2.5 text-xs font-bold uppercase tracking-[0.18em] text-zinc-600">
               Quick Actions
             </p>
-            <div className="grid grid-cols-2 gap-2">
-              {/* Functional: Download Asset */}
-              <button
-                type="button"
-                onClick={openAsset}
-                className="flex items-center justify-center gap-1.5 rounded-xl border border-[#D4AF37]/25 bg-[#D4AF37]/10 px-3 py-2 text-xs font-bold text-[#D4AF37]/80 transition hover:border-[#D4AF37]/45 hover:bg-[#D4AF37]/15 hover:text-[#D4AF37]"
-              >
+            <div className="grid grid-cols-3 gap-2">
+              <button type="button" onClick={openAsset} className={ACTION_BTN}>
                 <Download size={12} />
-                Download Asset
+                Download
               </button>
 
-              {/* Functional: Social Post */}
-              <button
-                type="button"
-                onClick={openSocial}
-                className="flex items-center justify-center gap-1.5 rounded-xl border border-[#D4AF37]/25 bg-[#D4AF37]/10 px-3 py-2 text-xs font-bold text-[#D4AF37]/80 transition hover:border-[#D4AF37]/45 hover:bg-[#D4AF37]/15 hover:text-[#D4AF37]"
-              >
+              <button type="button" onClick={openSocial} className={ACTION_BTN}>
                 <Share2 size={12} />
-                Social Post
+                Social
               </button>
 
-              {/* Functional: Email Copy */}
-              <button
-                type="button"
-                onClick={openEmail}
-                className="flex items-center justify-center gap-1.5 rounded-xl border border-[#D4AF37]/25 bg-[#D4AF37]/10 px-3 py-2 text-xs font-bold text-[#D4AF37]/80 transition hover:border-[#D4AF37]/45 hover:bg-[#D4AF37]/15 hover:text-[#D4AF37]"
-              >
+              <button type="button" onClick={openEmail} className={ACTION_BTN}>
                 <Mail size={12} />
-                Email Copy
+                Email
               </button>
-
             </div>
           </div>
         </div>
