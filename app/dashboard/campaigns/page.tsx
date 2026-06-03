@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import {
+  Cake,
   CalendarDays,
   HeartHandshake,
   Megaphone,
@@ -30,10 +31,11 @@ type StreamOfferRow = {
 const BUCKET = "campaign-images";
 
 const STREAM_DEFAULTS: Record<string, string> = {
-  holiday:     "percent_10",
-  evergreen:   "dollars_10",
+  holiday:      "percent_10",
+  evergreen:    "dollars_10",
   appreciation: "percent_10",
-  early_bird:  "percent_10",
+  early_bird:   "percent_10",
+  birthday:     "percent_50",
 };
 
 // ── Data fetchers ─────────────────────────────────────────────────────────────
@@ -108,12 +110,26 @@ async function getNormalEvergreenCampaign(): Promise<Campaign | null> {
   return data as Campaign;
 }
 
+// Birthday is sourced directly from ncae_campaigns (never the widget view).
+async function getBirthdayCampaign(): Promise<Campaign | null> {
+  const { data, error } = await supabaseAdmin
+    .from("ncae_campaigns")
+    .select("id, category, slug, title, image_path, campaign_type, style, priority")
+    .eq("category", "birthday")
+    .order("priority", { ascending: true })
+    .limit(1)
+    .maybeSingle();
+
+  if (error || !data) return null;
+  return data as Campaign;
+}
+
 // ── Page ──────────────────────────────────────────────────────────────────────
 
 export default async function CampaignsPage() {
   // Holiday and Appreciation still come from the view (one per category, scheduled).
-  // Early Bird and normal Evergreen are sourced from ncae_campaigns directly.
-  const [selectedResult, businessId, earlyBirdCampaign, normalEvergreenCampaign] =
+  // Early Bird, normal Evergreen, and Birthday are sourced from ncae_campaigns directly.
+  const [selectedResult, businessId, earlyBirdCampaign, normalEvergreenCampaign, birthdayCampaign] =
     await Promise.all([
       supabaseAdmin
         .from("ncae_selected_campaigns_today")
@@ -123,12 +139,13 @@ export default async function CampaignsPage() {
       getPrimaryBusinessId(),
       getActiveEarlyBirdCampaign(),
       getNormalEvergreenCampaign(),
+      getBirthdayCampaign(),
     ]);
 
   const { data: selectedData, error } = selectedResult;
   const selectedCampaigns = (selectedData ?? []) as Campaign[];
 
-  const holidayCampaign    = selectedCampaigns.find((c) => c.category === "holiday") ?? null;
+  const holidayCampaign      = selectedCampaigns.find((c) => c.category === "holiday") ?? null;
   const appreciationCampaign = selectedCampaigns.find((c) => c.category === "appreciation") ?? null;
 
   const [offerSettings, earlyBirdLimit]: [StreamOfferRow[], string] = businessId
@@ -166,9 +183,9 @@ export default async function CampaignsPage() {
           </h1>
 
           <p className="mt-5 max-w-3xl text-lg leading-8 text-zinc-300">
-            One active campaign managed per category. Early Bird and Evergreen
-            are tracked separately here — the public widget shows only one
-            evergreen slot.
+            One active campaign managed per category. Early Bird, Evergreen, and Birthday
+            are tracked separately here — the public widget shows only the three
+            scheduled offer slots.
           </p>
         </div>
 
@@ -179,7 +196,7 @@ export default async function CampaignsPage() {
       </div>
 
       {/* Summary cards — one per stream */}
-      <div className="mt-10 grid grid-cols-2 gap-5 lg:grid-cols-4">
+      <div className="mt-10 grid grid-cols-2 gap-5 lg:grid-cols-5">
         <SummaryCard
           label="Holiday Active"
           value={holidayCampaign ? "1" : "0"}
@@ -200,10 +217,15 @@ export default async function CampaignsPage() {
           value={appreciationCampaign ? "1" : "0"}
           icon={<HeartHandshake />}
         />
+        <SummaryCard
+          label="Birthday Active"
+          value={birthdayCampaign ? "1" : "0"}
+          icon={<Cake />}
+        />
       </div>
 
-      {/* Campaign cards — 4 separate streams */}
-      <div className="mt-10 grid grid-cols-1 gap-8 lg:grid-cols-2 xl:grid-cols-4">
+      {/* Campaign cards — 5 separate streams */}
+      <div className="mt-10 grid grid-cols-1 gap-8 lg:grid-cols-2 xl:grid-cols-5">
         {/* 1. Holiday — from ncae_selected_campaigns_today */}
         {holidayCampaign ? (
           <CampaignCard
@@ -283,6 +305,26 @@ export default async function CampaignsPage() {
           />
         ) : (
           <EmptySlot label="Appreciation" />
+        )}
+
+        {/* 5. Birthday — from ncae_campaigns directly (never the widget view) */}
+        {birthdayCampaign ? (
+          <CampaignCard
+            key={`birthday-${birthdayCampaign.id}`}
+            id={birthdayCampaign.id}
+            category={birthdayCampaign.category}
+            streamKey="birthday"
+            title={birthdayCampaign.title}
+            resolvedImageUrl={imageUrl(birthdayCampaign.image_path)}
+            image_path={birthdayCampaign.image_path}
+            style={birthdayCampaign.style}
+            campaign_type={birthdayCampaign.campaign_type}
+            priority={birthdayCampaign.priority}
+            businessId={businessId}
+            currentOfferKey={offerKeyForStream("birthday")}
+          />
+        ) : (
+          <EmptySlot label="Birthday" />
         )}
       </div>
     </div>

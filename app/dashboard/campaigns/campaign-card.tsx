@@ -1,8 +1,10 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { Shield, Tag } from "lucide-react";
-import { OFFER_OPTIONS } from "@/lib/promotions/offer-options";
+import { Cake, Shield, Tag } from "lucide-react";
+import { BIRTHDAY_OFFER_OPTIONS, OFFER_OPTIONS, type OfferKey } from "@/lib/promotions/offer-options";
+
+type AnyOfferOption = { key: OfferKey; label: string; recommended?: true };
 import { updateStreamOfferKey, updateEarlyBirdUsageLimit } from "@/app/dashboard/actions";
 
 const EARLY_BIRD_LIMIT_OPTIONS = [
@@ -13,10 +15,19 @@ const EARLY_BIRD_LIMIT_OPTIONS = [
   { key: "once_per_month",   label: "Once per customer per month" },
 ] as const;
 
+const BIRTHDAY_TARGETING = [
+  "Facebook Ads",
+  "New Customers Only",
+  "Ages 25+",
+  "~8-Mile Radius",
+  "~$5/Day",
+  "Must Call to Book",
+] as const;
+
 type CampaignCardProps = {
   id: string;
   category: string;
-  streamKey: "holiday" | "evergreen" | "appreciation" | "early_bird";
+  streamKey: "holiday" | "evergreen" | "appreciation" | "early_bird" | "birthday";
   title: string;
   resolvedImageUrl: string;
   image_path: string;
@@ -27,6 +38,12 @@ type CampaignCardProps = {
   currentOfferKey: string;
   currentEarlyBirdLimit?: string;
 };
+
+function streamDisplayLabel(streamKey: string, category: string): string {
+  if (streamKey === "early_bird") return "Early Bird";
+  if (streamKey === "birthday") return "Birthday";
+  return category;
+}
 
 export function CampaignCard({
   category,
@@ -94,6 +111,16 @@ export function CampaignCard({
     });
   }
 
+  const offerOptions: AnyOfferOption[] =
+    streamKey === "birthday" ? BIRTHDAY_OFFER_OPTIONS : OFFER_OPTIONS;
+
+  const offerModifierLabel =
+    streamKey === "early_bird"
+      ? "Early Bird Offer Modifier"
+      : streamKey === "birthday"
+      ? "Birthday Offer"
+      : `${category} offer modifier`;
+
   return (
     <div className="overflow-hidden rounded-3xl border border-[#D4AF37]/15 bg-[#18181B]/95 transition hover:border-[#D4AF37]/50 hover:shadow-[0_0_45px_rgba(212,175,55,0.08)]">
       <div className="aspect-[5/6] bg-black/40">
@@ -108,7 +135,7 @@ export function CampaignCard({
         <div className="flex items-start justify-between gap-4">
           <div>
             <p className="text-sm font-bold uppercase tracking-[0.18em] text-[#D4AF37]">
-              {streamKey === "early_bird" ? "Early Bird" : category}
+              {streamDisplayLabel(streamKey, category)}
             </p>
 
             <h2 className="mt-3 text-3xl font-black">{title}</h2>
@@ -133,9 +160,7 @@ export function CampaignCard({
             <div className="flex items-center gap-2">
               <Tag size={14} className="text-[#D4AF37]" />
               <p className="text-xs font-bold uppercase tracking-[0.25em] text-[#D4AF37]">
-                {streamKey === "early_bird"
-                  ? "Early Bird Offer Modifier"
-                  : `${category} offer modifier`}
+                {offerModifierLabel}
               </p>
             </div>
 
@@ -162,7 +187,7 @@ export function CampaignCard({
           )}
 
           <div className="mt-3 flex flex-wrap gap-2">
-            {OFFER_OPTIONS.map((option) => {
+            {offerOptions.map((option) => {
               const isSelected = option.key === selectedKey;
               return (
                 <button
@@ -177,6 +202,11 @@ export function CampaignCard({
                   }
                 >
                   {option.label}
+                  {"recommended" in option && option.recommended && (
+                    <span className="ml-1.5 text-[10px] font-black uppercase tracking-wide text-[#D4AF37]/70">
+                      rec
+                    </span>
+                  )}
                 </button>
               );
             })}
@@ -236,6 +266,33 @@ export function CampaignCard({
                 );
               })}
             </div>
+          </div>
+        )}
+
+        {/* ── Birthday Facebook ad targeting (Birthday stream only) ──────── */}
+        {streamKey === "birthday" && (
+          <div className="mt-6 border-t border-white/[0.08] pt-5">
+            <div className="flex items-center gap-2">
+              <Cake size={14} className="text-pink-400" />
+              <p className="text-xs font-bold uppercase tracking-[0.25em] text-pink-400">
+                Facebook Ad Targeting
+              </p>
+            </div>
+
+            <div className="mt-3 flex flex-wrap gap-2">
+              {BIRTHDAY_TARGETING.map((rule) => (
+                <span
+                  key={rule}
+                  className="rounded-full border border-pink-400/20 bg-pink-400/10 px-3 py-1 text-xs font-semibold text-pink-300"
+                >
+                  {rule}
+                </span>
+              ))}
+            </div>
+
+            <p className="mt-3 text-xs leading-5 text-zinc-600">
+              Valid 3 days before · birthday day · 3 days after
+            </p>
           </div>
         )}
       </div>
