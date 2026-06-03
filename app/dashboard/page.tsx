@@ -3,9 +3,9 @@ import {
   BarChart3,
   CalendarDays,
   Database,
-  Gift,
   HeartHandshake,
   Megaphone,
+  Tag,
   Users,
 } from "lucide-react";
 import type { ReactNode } from "react";
@@ -114,8 +114,8 @@ export default async function DashboardPage() {
         />
 
         <DashboardCard
-          icon={<Gift />}
-          title="Gift Campaign Activity"
+          icon={<Tag />}
+          title="Offer Claim Activity"
           value="21"
         />
 
@@ -206,14 +206,14 @@ export default async function DashboardPage() {
         <CampaignCard
           icon={<HeartHandshake />}
           title="Appreciation Stream"
-          description="Weekly ID-verifiable appreciation categories built for community connection."
+          description="Community-targeted acquisition campaigns rotating weekly to attract new customers."
           status="WEEKLY"
         />
 
         <CampaignCard
-          icon={<Gift />}
-          title="Offer Modifier System"
-          description="Businesses keep all three streams active while adjusting the offer strength per stream."
+          icon={<Tag />}
+          title="Introductory Offer Controls"
+          description="Adjust introductory offer strength per acquisition stream without pausing the system."
           status="LOCKED"
         />
       </div>
@@ -232,7 +232,7 @@ export default async function DashboardPage() {
 
         <Panel
           title="Website Promotion System"
-          subtitle="Rotating promotional sections update automatically on client websites."
+          subtitle="Promotional acquisition offers embedded into the client's website — rotating automatically."
         >
           <div className="rounded-2xl border border-[#D4AF37]/15 bg-black/45 p-5">
             <div className="flex items-center justify-between">

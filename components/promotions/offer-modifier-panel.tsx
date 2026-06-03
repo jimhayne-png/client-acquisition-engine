@@ -28,17 +28,17 @@ export function OfferModifierPanel({
       <div className="flex flex-col gap-4 border-b border-white/10 pb-6 lg:flex-row lg:items-end lg:justify-between">
         <div>
           <p className="text-xs font-bold uppercase tracking-[0.3em] text-[#D4AF37]">
-            Business-Controlled Offer Strength
+            Acquisition Offer Configuration
           </p>
 
           <h3 className="mt-3 text-3xl font-black text-[#FAFAFA]">
-            Offer Modifier Controls
+            Acquisition Offer Controls
           </h3>
 
           <p className="mt-3 max-w-3xl text-sm leading-6 text-zinc-300">
-            Businesses can adjust the strength of each offer, but the three
-            promotional streams stay locked and active. This protects the
-            professionally managed acquisition system.
+            Adjust introductory offer strength across each acquisition stream.
+            All three streams remain locked and active — the professionally
+            managed acquisition system runs continuously.
           </p>
 
           <div className="mt-4 flex flex-wrap items-center gap-3">

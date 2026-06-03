@@ -36,28 +36,28 @@ export function generateSocialPost({ title, offerLabel, category, streamKey }: C
   const instagramCaptions: Record<string, string> = {
     holiday: `Our ${title} promotion is live — and it won't last long.\n\n${offerLabel} available for a limited time.\n\nMention this post when you contact us to claim your offer.\n\nDon't wait — this one expires soon.`,
     evergreen: `We're featuring a special promotion right now.\n\n${offerLabel} — available while it lasts.\n\nMention this post when you reach out to us and we'll take care of you.\n\nReach out today to get started.`,
-    appreciation: `This offer is for you.\n\n${offerLabel} — our way of saying thank you for your support.\n\nMention this post when you contact us to claim it.\n\nWe appreciate every single one of you.`,
+    appreciation: `We're welcoming new customers with something special.\n\n${offerLabel} — available to new clients for a limited time.\n\nMention this post when you contact us to claim your offer.\n\nWe'd love to earn your business.`,
     early_bird: `Act early and save.\n\n${offerLabel} for customers who reach out first.\n\nMention this post to lock in your early access rate.\n\nLimited availability — don't miss your window.`,
   };
 
   const facebookCaptions: Record<string, string> = {
     holiday: `We're excited to share our ${title} promotion with you!\n\n${offerLabel} is available for a limited time as part of our holiday featured offer. To claim this promotion, simply mention this post when you contact us.\n\nThis is our way of celebrating the season with the community that supports us. We hope to hear from you soon — this offer won't be around forever.`,
     evergreen: `We have a featured promotion running right now and we wanted to make sure you heard about it.\n\n${offerLabel} is available while it lasts. To take advantage, just mention this post when you get in touch with us.\n\nWe love being able to offer value to our community. No complicated sign-ups or fine print — just reach out and mention this post. We look forward to hearing from you.`,
-    appreciation: `To our customers — thank you.\n\nWe're running a special appreciation offer: ${offerLabel}. This is our way of giving back to the people who support us and make what we do possible.\n\nTo claim this offer, simply mention this post when you contact us. No hoops to jump through — just reach out and we'll take care of you.\n\nWe genuinely appreciate your continued support.`,
+    appreciation: `We want to make it easy for new customers to experience what we do.\n\nWe're featuring a new client offer: ${offerLabel}. If you've been thinking about reaching out, this is a great time to do it.\n\nTo claim this offer, simply mention this post when you contact us. No complicated sign-up — just reach out and we'll take care of you.\n\nWe look forward to welcoming you.`,
     early_bird: `Great news if you've been thinking about reaching out!\n\nWe're offering ${offerLabel} to customers who contact us early. This is a limited promotion — once the spots are filled, this rate goes away.\n\nTo claim your early access savings, mention this post when you get in touch with us. First come, first served.\n\nDon't put it off — we'd love to hear from you.`,
   };
 
   const hashtagSets: Record<string, string> = {
     holiday: `#HolidaySpecial #HolidaySavings #LocalBusiness #ShopLocal #LimitedTimeOffer #HolidayDeal #CommunitySpecial #SeasonalPromotion`,
     evergreen: `#LocalBusiness #FeaturedOffer #ShopLocal #LimitedTimeOffer #CommunitySpecial #SpecialOffer #BusinessPromotion #SupportLocal`,
-    appreciation: `#CustomerAppreciation #ThankYou #LocalBusiness #ShopLocal #SpecialOffer #WeAppreciateYou #CommunityFirst #CustomerFirst`,
+    appreciation: `#NewClients #LocalBusiness #ShopLocal #LimitedTimeOffer #CommunitySpecial #NewCustomersWelcome #FirstVisit #SpecialOffer`,
     early_bird: `#EarlyBird #EarlyAccess #LocalBusiness #ShopLocal #LimitedOffer #BookEarly #SaveMore #SpecialOffer`,
   };
 
   const postingTips: Record<string, string> = {
     holiday: `Post this with the campaign image and pin it to the top of your page while the offer is active. Best days to post: Tuesday through Thursday. Repost the Instagram caption as a Story to maximize reach.`,
     evergreen: `Use the campaign image as your post visual. This promotion can be re-shared weekly while it's running. Pin it to the top of your Facebook page so new visitors see it immediately.`,
-    appreciation: `Pair this post with the campaign image and share it at the start of the week when engagement is highest. Consider pinning this to your profile so loyal customers see it first.`,
+    appreciation: `Pair this post with the campaign image and publish it at the start of the week when engagement is highest. Pin it to your profile so new visitors see your offer immediately when they find your page.`,
     early_bird: `Post this as early as possible to create urgency. Use the campaign image and share it again as a Story or Reel to reach a wider audience. Urgency drives action — post now, don't wait.`,
   };
 
@@ -83,14 +83,14 @@ export function generateEmailCopy({ title, category, offerLabel, streamKey }: Co
   const subjects: Record<string, string> = {
     holiday:     `A Special Holiday Offer Just For You`,
     evergreen:   `A Featured Promotion Is Available For You`,
-    appreciation: `Your Appreciation Offer Is Here`,
+    appreciation: `A Special New Client Offer Just For You`,
     early_bird:  `Early Access Savings — Act Now`,
   };
 
   const previewTexts: Record<string, string> = {
     holiday:     `A seasonal offer just for you — available while it lasts.`,
     evergreen:   `A featured promotion is waiting for you — limited time only.`,
-    appreciation: `A special thank-you offer from our team — available now.`,
+    appreciation: `A new client introductory offer — available for a limited time.`,
     early_bird:  `Your early access offer is ready — act before it expires.`,
   };
 
@@ -123,15 +123,15 @@ Best regards,
 
     appreciation: `Hi there,
 
-We wanted to take a moment to reach out and say thank you.
+We're reaching out because we want to make it easy for new customers to experience what we do — and we have a special offer to help with that.
 
-Your continued support means the world to us, and we'd like to show our appreciation with a special offer: ${offerLabel}. Consider this our way of giving back to the customers who make what we do possible.
+We're currently featuring: ${offerLabel} for new clients only. This is available for a limited time, and we wanted to make sure you heard about it directly.
 
-To claim this thank-you offer, simply mention this email when you contact us. That's all it takes.
+To claim this offer, simply mention this email when you contact us. No complicated process — just reach out and we'll take care of you.
 
-We genuinely value your support and look forward to connecting with you soon.
+We'd love to earn your business and look forward to hearing from you.
 
-With gratitude,
+Warm regards,
 [Your Business Name]`,
 
     early_bird: `Hi there,
@@ -151,7 +151,7 @@ Best regards,
   const ctas: Record<string, string> = {
     holiday:     `Contact us and mention this email to claim your holiday offer.`,
     evergreen:   `Reach out and mention this email to claim your offer.`,
-    appreciation: `Contact us and mention this email to claim your thank-you offer.`,
+    appreciation: `Contact us and mention this email to claim your new client offer.`,
     early_bird:  `Reach out now and mention this email to lock in your early access savings.`,
   };
 
@@ -183,8 +183,8 @@ export function generateBannerCopy({ category, offerLabel, streamKey }: CopyInpu
       subheadline: `Claim ${offerLabel} when you reach out today.`,
     },
     appreciation: {
-      headline: `A Special Offer for You`,
-      subheadline: `${offerLabel} — Valid for a limited time.`,
+      headline: `New Client Welcome Offer`,
+      subheadline: `${offerLabel} — Mention this offer when you contact us.`,
     },
     early_bird: {
       headline: `Book Early. Save More.`,
