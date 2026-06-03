@@ -1,14 +1,9 @@
 import type { ReactNode } from "react";
 import {
   Globe,
-  Layers,
-  LayoutTemplate,
   Mail,
-  Megaphone,
-  MonitorPlay,
   Printer,
   QrCode,
-  Reply,
   Share2,
   Sparkles,
 } from "lucide-react";
@@ -83,36 +78,6 @@ async function fetchOfferSettings(): Promise<StreamOfferRow[]> {
 
   return (data ?? []) as StreamOfferRow[];
 }
-
-const COPY_EXAMPLES = [
-  {
-    icon: <Megaphone size={15} />,
-    type: "Headline",
-    content: "Featured Promotion — Limited Time Only",
-    note: "Use as page headline or banner text",
-  },
-  {
-    icon: <Share2 size={15} />,
-    type: "Social Caption",
-    content:
-      "We're running a featured promotion for a limited time. Mention this offer when you contact us to claim it. Valid while it lasts — don't miss out.",
-    note: "Instagram / Facebook post body",
-  },
-  {
-    icon: <Mail size={15} />,
-    type: "Email Subject",
-    content: "Your special offer is waiting — claim it before it expires",
-    note: "Subject line for promotional email",
-  },
-];
-
-const CONTENT_TEMPLATES = [
-  { icon: <Share2 size={18} />,        label: "Social Post",      desc: "Captions and visuals for Instagram and Facebook." },
-  { icon: <Mail size={18} />,          label: "Email Campaign",    desc: "Subject lines, headers, and body copy for email sends." },
-  { icon: <QrCode size={18} />,        label: "QR Flyer",          desc: "Printable flyer designs with scannable QR codes." },
-  { icon: <MonitorPlay size={18} />,   label: "Website Banner",    desc: "Promotional banners sized for website placements." },
-  { icon: <Reply size={18} />,         label: "Follow-Up Message", desc: "Re-engagement copy for leads who haven't responded." },
-];
 
 const DISTRIBUTION_CHANNELS = [
   {
@@ -231,35 +196,6 @@ export default async function MarketingCenterPage() {
         )}
       </div>
 
-      {/* ── Content Templates ───────────────────────────────────────────── */}
-      <div className="mt-10">
-        <div className="flex items-center gap-2">
-          <Layers size={15} className="text-[#D4AF37]" />
-          <SectionLabel>Content Templates</SectionLabel>
-        </div>
-
-        <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {CONTENT_TEMPLATES.map(({ icon, label, desc }) => (
-            <div
-              key={label}
-              className="rounded-3xl border border-[#D4AF37]/15 bg-[#18181B]/95 p-5 transition hover:border-[#D4AF37]/30"
-            >
-              <div className="flex items-start justify-between gap-3">
-                <div className="rounded-2xl bg-[#D4AF37]/10 p-3 text-[#D4AF37]">
-                  {icon}
-                </div>
-                <span className="shrink-0 rounded-full border border-[#D4AF37]/25 bg-[#D4AF37]/10 px-2.5 py-1 text-xs font-black uppercase tracking-wide text-[#D4AF37]/70">
-                  Ready for buildout
-                </span>
-              </div>
-
-              <h3 className="mt-4 text-base font-black text-[#FAFAFA]">{label}</h3>
-              <p className="mt-1.5 text-sm leading-6 text-zinc-500">{desc}</p>
-            </div>
-          ))}
-        </div>
-      </div>
-
       {/* ── Distribution Channels ───────────────────────────────────────── */}
       <div className="mt-10">
         <div className="flex items-center gap-2">
@@ -267,7 +203,7 @@ export default async function MarketingCenterPage() {
           <SectionLabel>Distribution Channels</SectionLabel>
         </div>
 
-        <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+        <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {DISTRIBUTION_CHANNELS.map(({ icon, label, desc, status }) => (
             <div
               key={label}
@@ -295,37 +231,6 @@ export default async function MarketingCenterPage() {
                   Active
                 </p>
               )}
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {/* ── Campaign Copy Preview ────────────────────────────────────────── */}
-      <div className="mt-10">
-        <div className="flex items-center gap-2">
-          <LayoutTemplate size={15} className="text-[#D4AF37]" />
-          <SectionLabel>Campaign Copy Preview</SectionLabel>
-          <span className="ml-auto text-xs text-zinc-600">
-            Sample — niche-agnostic
-          </span>
-        </div>
-
-        <div className="mt-5 grid gap-4 sm:grid-cols-2">
-          {COPY_EXAMPLES.map(({ icon, type, content, note }) => (
-            <div
-              key={type}
-              className="rounded-3xl border border-[#D4AF37]/15 bg-[#18181B]/95 p-6"
-            >
-              <div className="flex items-center gap-2">
-                <span className="text-[#D4AF37]">{icon}</span>
-                <p className="text-xs font-black uppercase tracking-[0.2em] text-zinc-400">
-                  {type}
-                </p>
-              </div>
-
-              <p className="mt-4 leading-7 text-zinc-200">{content}</p>
-
-              <p className="mt-3 text-xs text-zinc-600">{note}</p>
             </div>
           ))}
         </div>
