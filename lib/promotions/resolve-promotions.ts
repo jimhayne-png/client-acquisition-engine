@@ -21,6 +21,7 @@ export type BusinessPromotionContext = {
   timezone: string;
   holidayOfferKey?: string;
   evergreenOfferKey?: string;
+  evergreenDaypart?: 0 | 1 | 2;
   appreciationOfferKey?: string;
 };
 
@@ -134,7 +135,10 @@ function resolveEvergreenPromotion(
     now.getDate();
 
   const selectedPromotion =
-    evergreenPromotions[daySeed % evergreenPromotions.length];
+    evergreenPromotions[(context.evergreenDaypart === undefined
+      ? daySeed
+      : Math.floor(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 86400000) * 3 + context.evergreenDaypart
+    ) % evergreenPromotions.length];
 
   const offerKey = context.evergreenOfferKey ?? "dollars_10";
 
