@@ -119,7 +119,7 @@ export default function QrSign({ business, employee, name }: { business: string;
           <button type="button" disabled={!ready} onClick={() => canvas.current?.toBlob(blob => { if (blob) save(blob, "png"); }, "image/png")}><Download size={16} aria-hidden="true"/> Download PNG</button>
           <button type="button" disabled={!ready} onClick={() => { if (canvas.current) save(letterPdf(canvas.current), "pdf"); }}><Download size={16} aria-hidden="true"/> Download PDF</button>
         </div>
-        <a href={qr}>Download QR only (SVG)</a>
+        <a href={qr}>Download QR only (PNG)</a>
       </div>
       <figure><canvas ref={canvas} width={2448} height={3168} role="img" aria-label="QR sign preview"/><figcaption>US Letter · 8.5 × 11 in</figcaption></figure>
     </div>

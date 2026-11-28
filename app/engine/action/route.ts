@@ -95,10 +95,11 @@ export async function POST(request: NextRequest) {
   const ownerPath=base+"/owner-"+pageByAction[action];
   const invalid=()=>go(ownerPath+"?error=fields");
   if (action==="staff-add") {
-    const name = field("name",120);
+    const name = field("name",120), phone = field("phone",40);
     if (!name || !emailPattern.test(email)) return go(ownerPath+"?error=fields#employee-profiles");
-    const [created] = await sql`INSERT INTO engine_staff(business,slug,name,email,bio,photo,request,slot,active)
-      SELECT ${slug},'staff-'||available.slot,${name},${email},'','','',available.slot,true
+    if (!/^[+0-9(). -]+$/.test(phone) || !/^\d{7,15}$/.test(phone.replace(/\D/g,""))) return go(ownerPath+"?error=staff-phone#employee-profiles");
+    const [created] = await sql`INSERT INTO engine_staff(business,slug,name,email,phone,bio,photo,request,slot,active)
+      SELECT ${slug},'staff-'||available.slot,${name},${email},${phone},'','','',available.slot,true
       FROM generate_series(1,12) AS available(slot)
       WHERE NOT EXISTS (SELECT 1 FROM engine_staff WHERE business=${slug} AND slot=available.slot)
       ORDER BY available.slot LIMIT 1

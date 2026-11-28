@@ -6,7 +6,7 @@ CREATE TABLE IF NOT EXISTS engine_business (
 );
 CREATE TABLE IF NOT EXISTS engine_staff (
  business text REFERENCES engine_business(slug), slug text, name text NOT NULL,
- email text NOT NULL, bio text NOT NULL DEFAULT '', photo text NOT NULL DEFAULT '',
+ email text NOT NULL, phone text NOT NULL DEFAULT '', bio text NOT NULL DEFAULT '', photo text NOT NULL DEFAULT '',
  request text NOT NULL DEFAULT '', slot int NOT NULL CHECK(slot BETWEEN 1 AND 12),
  active boolean NOT NULL DEFAULT true, PRIMARY KEY(business,slug), UNIQUE(business,slot)
 );
