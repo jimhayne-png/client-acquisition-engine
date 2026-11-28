@@ -145,7 +145,7 @@ export default async function VoucherPage({params,searchParams}:Props){
    <div className="eng-grid">{offers.map(o=><section className="eng-panel" key={o.id}>
     <h2>{o.title}</h2><VoucherPresentation offer={o as VoucherOffer}/><p className="eng-lines">{o.terms}</p>
     {o.return_title&&<p>After redeeming, unlock {o.return_title}. {o.return_terms}</p>}
-    {account&&checkoutConfigured?<form action={action} method="post"><Action name="buy" id={o.id}/><button>Buy voucher</button></form>:<p>{demo?"Practice shop · No payments":"Checkout is currently unavailable."}</p>}
+    {account&&checkoutConfigured?<form action={action} method="post"><Action name="buy" id={o.id}/><p>Have your email and mobile number ready for checkout.</p><button>Buy voucher</button></form>:<p>{demo?"Practice shop · No payments":"Checkout is currently unavailable."}</p>}
    </section>)}</div>
   </main>;
  }
@@ -173,16 +173,18 @@ export default async function VoucherPage({params,searchParams}:Props){
   const [pass]=codePattern.test(code)?await sql`SELECT v.title,v.terms,v.price,
    CASE WHEN v.state='ready' AND v.parent IS NOT NULL AND p.state IS DISTINCT FROM 'redeemed' THEN 'unavailable' ELSE v.state END AS state
    FROM engine_vouchers v LEFT JOIN engine_vouchers p ON p.id=v.parent WHERE v.business=${business} AND v.code=${code}`:[];
-  return <main className="eng-wrap eng-narrow"><section className="eng-panel">
-   <h1>Staff voucher scanner</h1><p>{staff.name} · {details.name}</p>
+  return <main className="eng-wrap eng-redemption"><section className="eng-panel">
+   <h1>Redeem a voucher</h1><p>{staff.name} · {details.name}</p>
    {q.redeemed&&pass?.state==="redeemed"&&<p role="status" className="eng-notice">Voucher redeemed.</p>}
    {q.error&&<p role="alert" className="eng-notice">This voucher could not be redeemed.</p>}
    {q.code&&!pass&&<p role="status">Voucher not found for this business.</p>}
    {pass&&<div className="eng-panel"><h2>{pass.title}</h2><p>{statuses[pass.state]} · {dollars(pass.price)} paid</p><p className="eng-lines">{pass.terms}</p>
     {pass.state==="ready"&&<form action={action} method="post"><Action name="redeem"/><input type="hidden" name="code" value={code}/><button>Confirm redemption</button></form>}
    </div>}
-   <Scanner lookup={root+"staff"}/>
-   <form method="get"><label>Enter voucher code<input name="code" required maxLength={32} autoComplete="off"/></label><button>Check voucher</button></form>
+   <div className="eng-grid eng-redemption-methods">
+    <section className="eng-panel"><h2>Scan the voucher</h2><p>Point the tablet camera at the QR code on the customer’s voucher.</p><Scanner lookup={root+"staff"}/></section>
+    <section className="eng-panel"><h2>Enter the code</h2><form method="get"><label>Voucher code<input name="code" required maxLength={32} autoComplete="off" autoCapitalize="none" spellCheck={false}/></label><button>Check voucher</button></form></section>
+   </div>
    <form method="post" action={action}><Action name="staff-logout"/><button>Sign out</button></form>
   </section></main>;
  }

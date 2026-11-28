@@ -47,6 +47,7 @@ export async function POST(request:NextRequest,{params}:{params:Promise<{busines
   try {
    const session=await stripe.checkout.sessions.create({
     mode:"payment",
+    phone_number_collection:{enabled:true},
     line_items:[{quantity:1,price_data:{currency:"usd",unit_amount:offer.price,product_data:{name:offer.title}}}],
     metadata:{engine_voucher:purchase},
     payment_intent_data:{application_fee_amount:commission||undefined,metadata:{engine_voucher:purchase}},

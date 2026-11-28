@@ -185,3 +185,7 @@
 .eng-sign-downloads { margin-block: 1rem .75rem; }
 .eng-sign-downloads button { display: inline-flex; align-items: center; gap: .4rem; }
 @media (max-width: 720px) { .eng-sign-workspace { grid-template-columns: 1fr; } }
+.eng-redemption { max-width: 1000px; }
+.eng-redemption-methods { margin-block: 1.25rem; align-items: start; }
+.eng-redemption button, .eng-redemption input { min-height: 3rem; }
+.eng-redemption video { margin-block-start: .75rem; }
