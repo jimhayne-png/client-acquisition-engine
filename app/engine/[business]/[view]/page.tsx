@@ -86,6 +86,18 @@ function PrivateFeedback({slug,employee,restaurant,demo=false}:{slug:string;empl
  ["Which service did you book?","What did your team member do well?","What would make your next visit better?"]).map(x=><li key={x}>{x}</li>)}</ul>
  <form action={actionUrl} method="post"><Hidden business={slug} employee={employee} action="feedback"/><fieldset disabled={demo}><label>Tell us about your visit<textarea name="body" rows={4} required maxLength={2200}/></label><button>Send feedback</button></fieldset></form></section>;
 }
+function AddEmployee({ slug, demo = false }: {slug: string; demo?: boolean}) {
+ return <section className="eng-panel" id="employee-profiles" aria-labelledby="add-employee-heading">
+  <h3 id="add-employee-heading">Add employee</h3>
+  <p>{demo ? "Sample form. Sign in to your business to save employee profiles." : "Give each employee a profile and a QR link that credits their contest activity."}</p>
+  <form className="eng-grid" action={demo ? undefined : actionUrl} method={demo ? "get" : "post"}>
+   {!demo && <Hidden business={slug} action="staff-add"/>}
+   <label>Employee name<input name="name" required maxLength={120}/></label>
+   <label>Staff email<input name="email" type="email" required maxLength={200}/></label>
+   <div><button type={demo ? "button" : "submit"} disabled={demo}>Add employee</button></div>
+  </form>
+ </section>;
+}
 function GuestActions({review}:{review:boolean}){
  return <nav className="eng-guest-actions" aria-label="Guest actions">
   <a className="eng-button" href="#vip">Join the VIP Club</a>
@@ -170,7 +182,7 @@ export default async function EnginePage({params,searchParams}:Props){
    {active === "acquisition" && <OwnerSection id="acquisition"><p><Link className="eng-button" href={base+"/guest"}>Preview customer guest page</Link></p><WebsiteDiscountForm slug={slug} discounts={demoDiscounts} demo/><h2>Website offer preview</h2><p>Holiday offers and artwork appear automatically on the seasonal calendar. Evergreen changes at noon and 5:00 p.m. in the business’s time zone.</p><WidgetThemePreview slug={slug} initialTheme={theme} demo><WidgetActions base={base} google=""/><Offers offers={publicOffers}/></WidgetThemePreview><WidgetEmbedCode code={widgetEmbedCode(base,"Juniper Kitchen")} demo/></OwnerSection>}
    {active === "reviews" && <OwnerSection id="reviews"><ReviewSetup business={slug} demo settings={{google:"",yelp:""}}/>
     <QrSign business={slug} employee="guest" name="Juniper Kitchen"/>
-    <div className="eng-panel" id="employee-profiles"><h3>Employee profiles</h3><p>Alex and Jordan each have a dedicated guest link for QR codes and tap cards.</p></div><div className="eng-panel"><h3>Recent private feedback</h3><p>Alex made our birthday dinner feel special.</p></div></OwnerSection>}
+    <AddEmployee slug={slug} demo/><div className="eng-panel"><h3>Employee profiles</h3><p>Alex and Jordan each have a dedicated guest link for QR codes and tap cards.</p></div><div className="eng-panel"><h3>Recent private feedback</h3><p>Alex made our birthday dinner feel special.</p></div></OwnerSection>}
    {active === "manual" && <OwnerSection id="manual"><Manual/></OwnerSection>}
    {active === "feeding-america" && <OwnerSection id="feeding-america"><MealSettings slug={slug} demo/>
     <MealPledgeStatement months={[
@@ -250,7 +262,7 @@ export default async function EnginePage({params,searchParams}:Props){
    active === "birthday" ? sql`SELECT title,detail FROM engine_vip_birthday_offer WHERE business=${slug}` : [],
    active === "feeding-america" ? monthlyMealPledges(slug, business.timezone) : []]);
   return <OwnerLayout base={base} active={active}><div className="eng-hero" id="overview"><h1 id="owner-heading">{page?.[1]}</h1><p>{business.name}</p></div>
-   {q.saved&&<p role="status" className="eng-notice">Saved.</p>}{q.error&&<p role="alert" className="eng-notice">{q.error==="image"?"Choose a PNG or JPEG under 450 KB.":q.error==="review-links"?"Enter a full HTTPS link for each review destination you want to use.":"Check the form values and try again."}</p>}
+   {q.saved&&<p role="status" className="eng-notice">Saved.</p>}{q.error&&<p role="alert" className="eng-notice">{q.error==="image"?"Choose a PNG or JPEG under 450 KB.":q.error==="staff-limit"?"No employee slots are available.":q.error==="review-links"?"Enter a full HTTPS link for each review destination you want to use.":"Check the form values and try again."}</p>}
    {active === "dashboard" && <Dashboard base={base} counts={{vip:Number(totals[0].vip),feedback:Number(totals[0].feedback),meals:Number(totals[0].meals),staff:staff.length,offers:offers.length}}
      contest={contest && totals[0].today < contest.ends ? "Active contest · "+contest.starts+" through "+contest.ends+" (end date excluded)" : "No active contest"}/>}
    {active === "vip-offer" && <OwnerSection id="vip-offer">
@@ -290,8 +302,8 @@ export default async function EnginePage({params,searchParams}:Props){
     <ReviewSetup business={slug} settings={{google:business.google_url??"",yelp:business.yelp_url??""}}/>
     <QrSign business={slug} employee="guest" name={business.name}/>
     <div className="eng-grid">
-     <div className="eng-panel"><h3>Employee profiles</h3><p>Open an employee’s name and copy the guest page URL from your browser to program their NFC tap card.</p><ul>{staff.map(s=><li key={s.slug}><Link href={base+"/"+s.slug}>{s.name}</Link> · <a href={"/engine/qr/"+slug+"/"+s.slug}>Download QR</a> · <Link href={base+"/"+s.slug+"?print=1"}>Print flyer or card</Link> · <Link href={base+"/staff-edit?employee="+s.slug+"&token="+staffEditorToken(slug,s.slug)}>Employee edit link</Link><QrSign business={slug} employee={s.slug} name={business.name + " · " + s.name}/></li>)}</ul>
-   <form id="employee-profiles" aria-label="Add or edit employee profile" className="eng-grid" action={actionUrl} method="post"><Hidden business={slug} action="staff"/><label>Employee slot<select name="slot">{Array.from({length:12},(_,i)=><option key={i} value={i+1}>{i+1} {staff.find(s=>s.slot===i+1)?.name}</option>)}</select></label><label>Name<input name="name" required/></label><label>Staff email<input name="email" type="email" required/></label><label>Photo URL<input name="photo" type="url"/></label><label>Short bio<textarea name="bio"/></label><label>Personal feedback request<textarea name="message"/></label><div><button>Save employee profile</button></div></form></div>
+     <AddEmployee slug={slug}/><div className="eng-panel"><h3>Employee profiles</h3><p>Open an employee’s name and copy the guest page URL from your browser to program their NFC tap card.</p><ul>{staff.map(s=><li key={s.slug}><Link href={base+"/"+s.slug}>{s.name}</Link> · <a href={"/engine/qr/"+slug+"/"+s.slug}>Download QR</a> · <Link href={base+"/"+s.slug+"?print=1"}>Print flyer or card</Link> · <Link href={base+"/staff-edit?employee="+s.slug+"&token="+staffEditorToken(slug,s.slug)}>Employee edit link</Link><QrSign business={slug} employee={s.slug} name={business.name + " · " + s.name}/></li>)}</ul>
+   <form aria-label="Edit employee profile" className="eng-grid" action={actionUrl} method="post"><Hidden business={slug} action="staff"/><label>Employee slot<select name="slot">{Array.from({length:12},(_,i)=><option key={i} value={i+1}>{i+1} {staff.find(s=>s.slot===i+1)?.name}</option>)}</select></label><label>Name<input name="name" required/></label><label>Staff email<input name="email" type="email" required/></label><label>Photo URL<input name="photo" type="url"/></label><label>Short bio<textarea name="bio"/></label><label>Personal feedback request<textarea name="message"/></label><div><button>Save employee profile</button></div></form></div>
      <div className="eng-panel"><h3>Recent private feedback</h3>{feedbackItems.length?<ul>{feedbackItems.map((f,i)=><li key={i}>{staff.find(s=>s.slug===f.employee)?.name??"Business page"} · {f.body}</li>)}</ul>:<p>No feedback yet.</p>}</div>
     </div>
    </OwnerSection>}

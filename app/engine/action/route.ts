@@ -89,12 +89,22 @@ export async function POST(request: NextRequest) {
   const slot=Number(field("slot")), title=field("title"), detail=field("detail",800), date=field("date");
   const validDate=/^\d{4}-\d{2}-\d{2}$/.test(date) && !Number.isNaN(Date.parse(date));
   const pageByAction: Record<string, string> = {
-    staff:"reviews", offer:"acquisition", "website-discounts":"acquisition", "widget-theme":"acquisition", "vip-offer":"vip-offer", "vip-logo":"vip-offer", "vip-birthday":"birthday", "vip-birthday-off":"birthday",
+    staff:"reviews", "staff-add":"reviews", offer:"acquisition", "website-discounts":"acquisition", "widget-theme":"acquisition", "vip-offer":"vip-offer", "vip-logo":"vip-offer", "vip-birthday":"birthday", "vip-birthday-off":"birthday",
     contest:"contest", hours:"contest", settings:"reviews", "meal-settings":"feeding-america",
   };
   const ownerPath=base+"/owner-"+pageByAction[action];
   const invalid=()=>go(ownerPath+"?error=fields");
-  if (action==="staff") {
+  if (action==="staff-add") {
+    const name = field("name",120);
+    if (!name || !emailPattern.test(email)) return go(ownerPath+"?error=fields#employee-profiles");
+    const [created] = await sql`INSERT INTO engine_staff(business,slug,name,email,bio,photo,request,slot,active)
+      SELECT ${slug},'staff-'||available.slot,${name},${email},'','','',available.slot,true
+      FROM generate_series(1,12) AS available(slot)
+      WHERE NOT EXISTS (SELECT 1 FROM engine_staff WHERE business=${slug} AND slot=available.slot)
+      ORDER BY available.slot LIMIT 1
+      ON CONFLICT DO NOTHING RETURNING slug`;
+    return go(ownerPath+(created?"?saved=1":"?error=staff-limit")+"#employee-profiles");
+  } else if (action==="staff") {
     const name=field("name"), bio=field("bio",400), photo=webUrl(field("photo",2048)), message=field("message",500);
     if (!name||!emailPattern.test(email)||!Number.isInteger(slot)||slot<1||slot>12) return invalid();
     await sql`INSERT INTO engine_staff(business,slug,name,email,bio,photo,request,slot,active)

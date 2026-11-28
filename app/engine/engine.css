@@ -173,3 +173,15 @@
 .eng-contest-stats strong, .eng-contest-stats span { display: block; }
 .eng-contest-stats strong { font-size: 1.6rem; }
 @media (max-width: 680px) { .eng-contest-hero, .eng-contest-stats { grid-template-columns: 1fr; } }
+.eng-sign-studio summary { display: flex; align-items: center; gap: .6rem; cursor: pointer; font-weight: 700; }
+.eng-sign-studio summary::after { content: "+"; margin-inline-start: auto; }
+.eng-sign-studio[open] summary::after { content: "−"; }
+.eng-sign-workspace { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .85fr); gap: clamp(1rem, 4vw, 2.5rem); margin-block-start: 1.25rem; }
+.eng-sign-workspace figure { margin: 0; padding: 1rem; background: #0b1425; border-radius: 1rem; text-align: center; }
+.eng-sign-workspace canvas { display: block; width: 100%; max-width: 360px; height: auto; margin: 0 auto .6rem; }
+.eng-sign-colors, .eng-sign-downloads { display: flex; flex-wrap: wrap; gap: .75rem; }
+.eng-sign-colors label { flex: 1; }
+.eng-sign-colors input { min-height: 2.5rem; }
+.eng-sign-downloads { margin-block: 1rem .75rem; }
+.eng-sign-downloads button { display: inline-flex; align-items: center; gap: .4rem; }
+@media (max-width: 720px) { .eng-sign-workspace { grid-template-columns: 1fr; } }
