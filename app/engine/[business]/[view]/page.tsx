@@ -170,7 +170,7 @@ export default async function EnginePage({params,searchParams}:Props){
    {active === "acquisition" && <OwnerSection id="acquisition"><p><Link className="eng-button" href={base+"/guest"}>Preview customer guest page</Link></p><WebsiteDiscountForm slug={slug} discounts={demoDiscounts} demo/><h2>Website offer preview</h2><p>Holiday offers and artwork appear automatically on the seasonal calendar. Evergreen changes at noon and 5:00 p.m. in the business’s time zone.</p><WidgetThemePreview slug={slug} initialTheme={theme} demo><WidgetActions base={base} google=""/><Offers offers={publicOffers}/></WidgetThemePreview><WidgetEmbedCode code={widgetEmbedCode(base,"Juniper Kitchen")} demo/></OwnerSection>}
    {active === "reviews" && <OwnerSection id="reviews"><ReviewSetup business={slug} demo settings={{google:"",yelp:""}}/>
     <QrSign business={slug} employee="guest" name="Juniper Kitchen"/>
-    <div className="eng-panel"><h3>Employee profiles</h3><p>Alex and Jordan each have a dedicated guest link for QR codes and tap cards.</p></div><div className="eng-panel"><h3>Recent private feedback</h3><p>Alex made our birthday dinner feel special.</p></div></OwnerSection>}
+    <div className="eng-panel" id="employee-profiles"><h3>Employee profiles</h3><p>Alex and Jordan each have a dedicated guest link for QR codes and tap cards.</p></div><div className="eng-panel"><h3>Recent private feedback</h3><p>Alex made our birthday dinner feel special.</p></div></OwnerSection>}
    {active === "manual" && <OwnerSection id="manual"><Manual/></OwnerSection>}
    {active === "feeding-america" && <OwnerSection id="feeding-america"><MealSettings slug={slug} demo/>
     <MealPledgeStatement months={[
@@ -179,6 +179,7 @@ export default async function EnginePage({params,searchParams}:Props){
     ]}/>
    </OwnerSection>}
    {active === "contest" && <OwnerSection id="contest">
+   <p><Link className="eng-button" href={base+"/owner-reviews#employee-profiles"}>Add employee</Link></p>
    <ContestBoard demo timezone="America/Los_Angeles" contest={{starts:"2026-11-23",ends:"2026-11-30",prizes:"First place · $100 gift card"}} rows={[
     {slug:"alex",name:"Alex",vip:8,feedback:6,points:2000,hours:10,score:"200.00"},
     {slug:"jordan",name:"Jordan",vip:12,feedback:5,points:2200,hours:18,score:"122.22"},
@@ -290,7 +291,7 @@ export default async function EnginePage({params,searchParams}:Props){
     <QrSign business={slug} employee="guest" name={business.name}/>
     <div className="eng-grid">
      <div className="eng-panel"><h3>Employee profiles</h3><p>Open an employee’s name and copy the guest page URL from your browser to program their NFC tap card.</p><ul>{staff.map(s=><li key={s.slug}><Link href={base+"/"+s.slug}>{s.name}</Link> · <a href={"/engine/qr/"+slug+"/"+s.slug}>Download QR</a> · <Link href={base+"/"+s.slug+"?print=1"}>Print flyer or card</Link> · <Link href={base+"/staff-edit?employee="+s.slug+"&token="+staffEditorToken(slug,s.slug)}>Employee edit link</Link><QrSign business={slug} employee={s.slug} name={business.name + " · " + s.name}/></li>)}</ul>
-   <form className="eng-grid" action={actionUrl} method="post"><Hidden business={slug} action="staff"/><label>Employee slot<select name="slot">{Array.from({length:12},(_,i)=><option key={i} value={i+1}>{i+1} {staff.find(s=>s.slot===i+1)?.name}</option>)}</select></label><label>Name<input name="name" required/></label><label>Staff email<input name="email" type="email" required/></label><label>Photo URL<input name="photo" type="url"/></label><label>Short bio<textarea name="bio"/></label><label>Personal feedback request<textarea name="message"/></label><div><button>Save employee profile</button></div></form></div>
+   <form id="employee-profiles" aria-label="Add or edit employee profile" className="eng-grid" action={actionUrl} method="post"><Hidden business={slug} action="staff"/><label>Employee slot<select name="slot">{Array.from({length:12},(_,i)=><option key={i} value={i+1}>{i+1} {staff.find(s=>s.slot===i+1)?.name}</option>)}</select></label><label>Name<input name="name" required/></label><label>Staff email<input name="email" type="email" required/></label><label>Photo URL<input name="photo" type="url"/></label><label>Short bio<textarea name="bio"/></label><label>Personal feedback request<textarea name="message"/></label><div><button>Save employee profile</button></div></form></div>
      <div className="eng-panel"><h3>Recent private feedback</h3>{feedbackItems.length?<ul>{feedbackItems.map((f,i)=><li key={i}>{staff.find(s=>s.slug===f.employee)?.name??"Business page"} · {f.body}</li>)}</ul>:<p>No feedback yet.</p>}</div>
     </div>
    </OwnerSection>}
@@ -300,6 +301,7 @@ export default async function EnginePage({params,searchParams}:Props){
     <MealPledgeStatement months={mealPledges}/>
    </OwnerSection>}
    {active === "contest" && <OwnerSection id="contest">
+   <p><Link className="eng-button" href={base+"/owner-reviews#employee-profiles"}>Add employee</Link></p>
     <div className="eng-grid">
      <div className="eng-panel"><ContestBoard timezone={business.timezone}
       contest={contest ? {starts:contest.starts,ends:contest.ends,prizes:contest.prizes} : null}
