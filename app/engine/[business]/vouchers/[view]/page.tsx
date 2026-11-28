@@ -154,7 +154,7 @@ export default async function VoucherPage({params,searchParams}:Props){
   if(view!=="staff")notFound();
   return <main className="eng-wrap eng-narrow"><section className="eng-panel">
    <Link href={root+"manage#scanner-access"}>Back to Paid Vouchers</Link>
-   <h1>Staff voucher scanner</h1><p>Practice mode. Staff check a voucher by camera or manual code entry and confirm redemption on a live business account.</p>
+   <h1>Staff voucher scanner</h1><p>Practice mode. On a live business account, staff can scan a voucher, enter its code, or find it by the email used at checkout.</p>
    <p>{demoState?.enabled.length??0} sample employees with scanner access.</p>
   </section></main>;
  }
@@ -170,6 +170,13 @@ export default async function VoucherPage({params,searchParams}:Props){
      <button>Sign in</button>
     </form></section></main>;
   }
+  const lookupEmail=q.lookup==="email"?jar.get("engine-voucher-lookup")?.value:undefined;
+  const matches=lookupEmail?await sql`SELECT v.code,v.title,v.price,
+   to_char(v.paid_at AT TIME ZONE ${details.timezone},'Mon DD, YYYY') AS purchase_date,
+   CASE WHEN v.state='ready' AND v.parent IS NOT NULL AND p.state IS DISTINCT FROM 'redeemed' THEN 'unavailable' ELSE v.state END AS state
+   FROM engine_vouchers v LEFT JOIN engine_vouchers p ON p.id=v.parent
+   WHERE v.business=${business} AND lower(v.customer_email)=${lookupEmail} AND v.state<>'pending'
+   ORDER BY v.paid_at DESC NULLS LAST,v.id LIMIT 25`:[];
   const [pass]=codePattern.test(code)?await sql`SELECT v.title,v.terms,v.price,
    CASE WHEN v.state='ready' AND v.parent IS NOT NULL AND p.state IS DISTINCT FROM 'redeemed' THEN 'unavailable' ELSE v.state END AS state
    FROM engine_vouchers v LEFT JOIN engine_vouchers p ON p.id=v.parent WHERE v.business=${business} AND v.code=${code}`:[];
@@ -185,6 +192,12 @@ export default async function VoucherPage({params,searchParams}:Props){
     <section className="eng-panel"><h2>Scan the voucher</h2><p>Point the tablet camera at the QR code on the customer’s voucher.</p><Scanner lookup={root+"staff"}/></section>
     <section className="eng-panel"><h2>Enter the code</h2><form method="get"><label>Voucher code<input name="code" required maxLength={32} autoComplete="off" autoCapitalize="none" spellCheck={false}/></label><button>Check voucher</button></form></section>
    </div>
+   <section className="eng-panel"><h2>Find by buyer email</h2>
+    <form method="post" action={action}><Action name="staff-lookup"/><label>Email used at checkout<input name="email" type="email" autoComplete="off" maxLength={254} required/></label><button>Find vouchers</button></form>
+    {q.lookup==="invalid"&&<p role="alert">Enter a valid email address.</p>}
+    {q.lookup==="email"&&!lookupEmail&&<p role="status">Search again to see matching vouchers.</p>}
+    {lookupEmail&&<div role="status">{matches.length?<ul>{matches.map(row=><li key={row.code}><Link href={root+"staff?code="+row.code}>{row.title}</Link> · {statuses[row.state]} · {dollars(row.price)}{row.purchase_date&&" · "+row.purchase_date}</li>)}</ul>:<p>No vouchers found for that email at this business.</p>}</div>}
+   </section>
    <form method="post" action={action}><Action name="staff-logout"/><button>Sign out</button></form>
   </section></main>;
  }

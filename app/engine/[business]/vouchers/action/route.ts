@@ -1,7 +1,7 @@
 import {demoEmployees,demoVoucherState,readVoucherOffer,voucherDemoCookie} from "@/lib/engine/voucher-offers";
 import { randomUUID } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
-import { businessDetails, cookieName, database, ownerSession, passwordMatches } from "@/lib/engine/data";
+import { businessDetails, cookieName, database, emailPattern, ownerSession, passwordMatches } from "@/lib/engine/data";
 import { codePattern, uuidPattern, voucherAccessHash, voucherCode, voucherEmail, voucherOrigin, voucherStaff, voucherStaffCookie, voucherStaffSession, voucherStripe } from "@/lib/engine/vouchers";
 
 export async function POST(request:NextRequest,{params}:{params:Promise<{business:string}>}) {
@@ -70,6 +70,15 @@ export async function POST(request:NextRequest,{params}:{params:Promise<{busines
  if(action==="staff-logout") {
   const response=go("staff");
   response.cookies.set(voucherStaffCookie,"",{path:root,maxAge:0});
+  response.cookies.set("engine-voucher-lookup","",{path:root,maxAge:0});
+  return response;
+ }
+ if(action==="staff-lookup"){
+  if(!await voucherStaff(request.cookies.get(voucherStaffCookie)?.value,business))return go("staff?error=login");
+  const email=field("email").toLowerCase();
+  if(email.length>254||!emailPattern.test(email))return go("staff?lookup=invalid");
+  const response=go("staff?lookup=email");
+  response.cookies.set("engine-voucher-lookup",email,{path:root,httpOnly:true,secure:request.nextUrl.protocol==="https:",sameSite:"strict",maxAge:120});
   return response;
  }
  if(action==="redeem"){
