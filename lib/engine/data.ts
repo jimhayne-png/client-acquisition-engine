@@ -33,11 +33,16 @@ export function ownerSession(value: string | undefined, business: string) {
   return slug === business && Number(until) > Date.now() / 1000 && !!signature &&
     equal(signature, sign(slug + "." + until));
 }
-type Business = {slug:string; name:string; industry:string; timezone:string; google_url:string; yelp_url:string; meal_signup:boolean; meal_feedback:boolean; holiday_discount:number|null; evergreen_discount:number|null; appreciation_discount:number|null};
+type Business = {owner_access:boolean;slug:string; name:string; industry:string; timezone:string; google_url:string; yelp_url:string; meal_signup:boolean; meal_feedback:boolean; holiday_discount:number|null; evergreen_discount:number|null; appreciation_discount:number|null};
 export async function businessDetails(slug: string) {
   if (!slugPattern.test(slug)) return undefined;
   const sql=database();
-  const [row] = await sql`SELECT slug,name,industry,timezone,google_url,yelp_url,meal_signup,meal_feedback,holiday_discount,evergreen_discount,appreciation_discount FROM engine_business WHERE slug=${slug}`;
+  const [row] = await sql`SELECT slug,name,industry,timezone,google_url,yelp_url,meal_signup,meal_feedback,holiday_discount,evergreen_discount,appreciation_discount,
+    CASE to_jsonb(b)->>'access_mode'
+    WHEN 'paused' THEN false
+    WHEN 'manual' THEN coalesce((to_jsonb(b)->>'access_until')::timestamptz > now(), false)
+    ELSE true END AS owner_access
+    FROM engine_business b WHERE slug=${slug}`;
   return row as Business | undefined;
 }
 export async function standings(business: Business) {

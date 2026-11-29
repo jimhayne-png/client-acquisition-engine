@@ -242,6 +242,9 @@ export default async function EnginePage({params,searchParams}:Props){
  }
 
  if(active){
+  if(!business.owner_access) return <main className="eng-wrap eng-narrow"><section className="eng-panel">
+   <h1>{business.name}</h1><p>Owner access is inactive. Contact your platform administrator to restore access.</p>
+  </section></main>;
   if(!ownerSession(jar.get(cookieName)?.value,slug)){
    return <main className="eng-wrap eng-narrow"><section className="eng-panel"><h1>{business.name}</h1><p>Owner sign-in</p>{q.error&&<p role="alert">Check the password and try again.</p>}
    <form action={actionUrl} method="post"><Hidden business={slug} action="login"/><input type="hidden" name="returnPage" value={"owner-"+active}/><label>Password<input type="password" name="password" required autoComplete="current-password"/></label><button>Sign in</button></form></section></main>;

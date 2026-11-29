@@ -7,7 +7,8 @@ import { codePattern, uuidPattern, voucherAccessHash, voucherCode, voucherEmail,
 export async function POST(request:NextRequest,{params}:{params:Promise<{business:string}>}) {
  if(request.headers.get("origin")!==request.nextUrl.origin)return new Response("Invalid request origin",{status:403});
  const {business}=await params;
- if(business!=="demo"&&!await businessDetails(business))return new Response(null,{status:404});
+ const details=business==="demo"?null:await businessDetails(business);
+ if(business!=="demo"&&!details)return new Response(null,{status:404});
  const form=await request.formData();
  const field=(key:string)=>String(form.get(key)??"").trim();
  const action=field("action"), id=field("id"), code=field("code").toLowerCase().replace(/[\s-]/g,"");
@@ -103,6 +104,7 @@ export async function POST(request:NextRequest,{params}:{params:Promise<{busines
   }
   return go("staff?code="+code+(result?"&redeemed=1":"&error=state"));
  }
+ if(!details?.owner_access)return new Response("Owner access is inactive",{status:403});
  if(!ownerSession(request.cookies.get(cookieName)?.value,business))return new Response("Owner sign-in required",{status:403});
  if(action==="create"||action==="edit"){
   const offer=readVoucherOffer(form);

@@ -19,6 +19,7 @@ export async function POST(request: NextRequest) {
   const base="/engine/"+slug;
   const go=(path:string)=>NextResponse.redirect(new URL(path,request.url),303);
   if (action==="login") {
+    if (!business.owner_access) return new Response("Owner access is inactive",{status:403});
     const page=base+"/owner-"+(ownerPage(field("returnPage"))?.[0]??"dashboard");
     const [row]=await sql`SELECT password_hash FROM engine_business WHERE slug=${slug}`;
     if (!passwordMatches(field("password"),row.password_hash)) return go(page+"?error=login");
@@ -85,6 +86,7 @@ export async function POST(request: NextRequest) {
       WHERE business=${slug} AND slug=${employee} AND active`;
     return go(base+"/staff-edit?employee="+employee+"&token="+token+"&saved=1");
   }
+  if (!business.owner_access) return new Response("Owner access is inactive",{status:403});
   if (!ownerSession(request.cookies.get(cookieName)?.value,slug)) return new Response("Sign in required",{status:403});
   const slot=Number(field("slot")), title=field("title"), detail=field("detail",800), date=field("date");
   const validDate=/^\d{4}-\d{2}-\d{2}$/.test(date) && !Number.isNaN(Date.parse(date));

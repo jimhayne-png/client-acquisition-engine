@@ -55,6 +55,7 @@ export default async function VoucherPage({params,searchParams}:Props){
  const checkoutConfigured=Boolean(process.env.ENGINE_VOUCHER_STRIPE_KEY&&process.env.ENGINE_VOUCHER_WEBHOOK_SECRET&&process.env.ENGINE_PUBLIC_URL);
 
  if(view==="manage"){
+  if("owner_access" in details&&!details.owner_access)return <main className="eng-wrap eng-narrow"><h1>Paid Vouchers</h1><p>Owner access is inactive. Contact your platform administrator to restore access.</p></main>;
   if(!signedIn)return <main className="eng-wrap eng-narrow"><div className="eng-panel"><h1>Paid Vouchers</h1><Link href={base+"/owner-vip-offer"}>Sign in through VIP Weekly Offers</Link></div></main>;
   const [[account],offers,sales,staff]=sql?await Promise.all([
    sql`SELECT commission_bps FROM engine_voucher_accounts WHERE business=${business}`,
