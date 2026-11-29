@@ -8,7 +8,10 @@ const nextConfig: NextConfig = {
   },
   outputFileTracingIncludes: {"/engine/daily":["./public/engine-vip/*.jpg"]},
   async headers() {
-    return [{source:"/engine/:path*",headers:[{key:"Referrer-Policy",value:"no-referrer"}]}];
+    return [
+      { source: "/engine/:path*", headers: [{ key: "Referrer-Policy", value: "no-referrer" }] },
+      { source: "/engine/master-admin", headers: [{ key: "Referrer-Policy", value: "same-origin" }] },
+    ];
   },
 };
 
